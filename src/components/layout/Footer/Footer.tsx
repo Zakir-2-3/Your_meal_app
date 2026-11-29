@@ -147,7 +147,7 @@ const Footer = () => {
         </div>
         <div className="footer__copyright">
           <p>
-            © YouMeal {new Date().getFullYear()}. {rights}
+            © YourMeal {new Date().getFullYear()}. {rights}
           </p>
           <p>{design} Anastasia Ilina</p>
         </div>

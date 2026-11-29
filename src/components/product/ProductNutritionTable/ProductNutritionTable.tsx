@@ -13,7 +13,8 @@ const ProductNutritionTable = ({
         <p>
           {translations.weightVolume}{" "}
           <span>
-            {size} {translations.grams}
+            {size}
+            {translations.grams}
           </span>
         </p>
       </div>
@@ -29,31 +30,36 @@ const ProductNutritionTable = ({
             <tr>
               <td>{translations.energy}</td>
               <td>
-                <span>{product.energy}</span> {translations.kj}
+                <span>{product.energy}</span>
+                {translations.kj}
               </td>
             </tr>
             <tr>
               <td>{translations.calories}</td>
               <td>
-                <span>{product.calories}</span> {translations.kcal}
+                <span>{product.calories}</span>
+                {translations.kcal}
               </td>
             </tr>
             <tr>
               <td>{translations.proteins}</td>
               <td>
-                <span>{product.proteins}</span> {translations.grams}
+                <span>{product.proteins}</span>
+                {translations.grams}
               </td>
             </tr>
             <tr>
               <td>{translations.fats}</td>
               <td>
-                <span>{product.fats}</span> {translations.grams}
+                <span>{product.fats}</span>
+                {translations.grams}
               </td>
             </tr>
             <tr>
               <td>{translations.carbohydrates}</td>
               <td>
-                <span>{product.carbohydrates}</span> {translations.grams}
+                <span>{product.carbohydrates}</span>
+                {translations.grams}
               </td>
             </tr>
           </tbody>

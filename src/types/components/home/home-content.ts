@@ -12,9 +12,10 @@ export interface HomeContentProps {
   setSearchValue: (value: string) => void;
   onSearchToggle: (open: boolean) => void;
   onRemoveFromFavorites: (instanceId: string) => void;
-  handleLoadMore: () => void;
-  noMorePulse: boolean;
   handleSortChange: (sort: { by: SortBy; dir: SortDir }) => void;
   isProductNavigating: boolean;
   onProductNavigate: () => void;
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
 }

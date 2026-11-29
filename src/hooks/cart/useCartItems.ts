@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 
-import axios from "axios";
 import { toast } from "react-toastify";
 
 import { useTranslate } from "../app/useTranslate";
+
+import { supabase } from "@/lib/supabase/supabaseClient";
 
 import { getDiscountedPrice } from "@/utils/cart/getDiscountedPrice";
 
@@ -36,35 +37,68 @@ export const useCartItems = (
   const [isLoading, setIsLoading] = useState(true);
   const { t } = useTranslate();
   const errorToastShown = useRef(false);
+  const hasFetchedRef = useRef(false);
+
+  const productMapRef = useRef(productMap);
+  productMapRef.current = productMap;
+
+  const missingIdsString = items
+    .filter((item) => item.price_rub === undefined)
+    .map((item) => String(item.id))
+    .sort()
+    .join(",");
 
   useEffect(() => {
+    if (items.length === 0) {
+      setProductMap(new Map());
+      setIsLoading(false);
+      return;
+    }
+
     const fetchProducts = async () => {
+      const missingIds = missingIdsString ? missingIdsString.split(",") : [];
+
+      const idsToFetch = missingIds.filter(
+        (id) => !productMapRef.current.has(id),
+      );
+
+      // Если все данные уже есть в памяти, ничего не грузим
+      if (idsToFetch.length === 0) {
+        if (!hasFetchedRef.current) {
+          setIsLoading(false);
+          hasFetchedRef.current = true;
+        }
+        return;
+      }
+
+      const isInitialLoad = !hasFetchedRef.current;
+      if (isInitialLoad) setIsLoading(true);
+
       try {
-        const res = await axios.get<any[]>(
-          "https://6794c225aad755a134ea56b6.mockapi.io/items",
-        );
-        const map = new Map<
-          string,
-          {
-            price_rub: number;
-            price_usd: number;
-            name_ru: string;
-            name_en: string;
-            image: string;
-            size: number;
-          }
-        >();
-        res.data.forEach((product) => {
-          map.set(String(product.id), {
-            price_rub: product.price_rub,
-            price_usd: product.price_usd ?? 0,
-            name_ru: product.name_ru,
-            name_en: product.name_en,
-            image: product.image,
-            size: product.size,
+        const { data, error } = await supabase
+          .from("products")
+          .select("id, price_rub, price_usd, name_ru, name_en, image, size")
+          .in("id", idsToFetch);
+
+        if (error) throw error;
+
+        // Обновляем карту только если реально пришли новые данные
+        if (data && data.length > 0) {
+          setProductMap((prevMap) => {
+            const newMap = new Map(prevMap);
+            data.forEach((product) => {
+              newMap.set(String(product.id), {
+                price_rub: product.price_rub,
+                price_usd: product.price_usd ?? 0,
+                name_ru: product.name_ru,
+                name_en: product.name_en,
+                image: product.image,
+                size: product.size,
+              });
+            });
+            return newMap;
           });
-        });
-        setProductMap(map);
+        }
         errorToastShown.current = false;
       } catch (error) {
         console.error("Failed to load products for cart", error);
@@ -72,33 +106,34 @@ export const useCartItems = (
           toast.error(t.toastTr.dataLoadError);
           errorToastShown.current = true;
         }
-        // Очищаем productMap при ошибке, чтобы enrichedItems стал пустым
-        setProductMap(new Map());
       } finally {
-        setIsLoading(false);
+        if (isInitialLoad) setIsLoading(false);
+        hasFetchedRef.current = true;
       }
     };
+
     fetchProducts();
-  }, []);
+  }, [missingIdsString, items.length, t]);
 
   const roundUp = (num: number) => Math.round(num);
 
   const { enrichedItems, rawTotal, rawTotalUSD } = useMemo(() => {
-    if (productMap.size === 0) {
-      return { enrichedItems: [], rawTotal: 0, rawTotalUSD: 0 };
-    }
-
     let total = 0;
     let totalUSD = 0;
+
     const enriched = items.map((item) => {
-      const product = productMap.get(String(item.id));
-      const price_rub = product?.price_rub ?? 0;
-      const price_usd = product?.price_usd ?? 0;
-      const name =
-        lang === "ru" ? (product?.name_ru ?? "") : (product?.name_en ?? "");
-      const image = product?.image ?? "";
-      const size = product?.size ?? 0;
+      const dbProduct = productMap.get(String(item.id));
+
+      const price_rub = item.price_rub ?? dbProduct?.price_rub ?? 0;
+      const price_usd = item.price_usd ?? dbProduct?.price_usd ?? 0;
+      const name_ru = item.name_ru ?? dbProduct?.name_ru ?? "";
+      const name_en = item.name_en ?? dbProduct?.name_en ?? "";
+      const image = item.image ?? dbProduct?.image ?? "";
+      const size = item.size ?? dbProduct?.size ?? 0;
+
+      const name = lang === "ru" ? name_ru : name_en;
       const count = item.count ?? 0;
+
       total += price_rub * count;
       totalUSD += price_usd * count;
 
@@ -106,8 +141,8 @@ export const useCartItems = (
         id: String(item.id),
         instanceId: item.instanceId ?? String(item.id),
         name,
-        name_ru: product?.name_ru ?? "",
-        name_en: product?.name_en ?? "",
+        name_ru,
+        name_en,
         image,
         size,
         count,
@@ -123,7 +158,6 @@ export const useCartItems = (
   const discountedTotal = roundUp(rawTotal * (1 - discount / 100));
   const savedMoney = rawTotal - discountedTotal;
 
-  // Для долларов без округления до целого, оставляем точность
   const discountedTotalUSD = rawTotalUSD * (1 - discount / 100);
   const savedMoneyUSD = rawTotalUSD - discountedTotalUSD;
 

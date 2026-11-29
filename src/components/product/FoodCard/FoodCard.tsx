@@ -79,7 +79,18 @@ const FoodCard: FC<ExtendedFoodCardProps> = ({
     if (isAdded) {
       dispatch(removeItem(iid));
     } else {
-      dispatch(addItem({ id: String(id), instanceId: iid }));
+      dispatch(
+        addItem({
+          id: String(id),
+          instanceId: iid,
+          name_ru,
+          name_en,
+          price_rub,
+          price_usd,
+          image,
+          size,
+        }),
+      );
     }
   };
 

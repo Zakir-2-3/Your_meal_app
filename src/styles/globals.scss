@@ -61,6 +61,10 @@ html::-webkit-scrollbar-thumb {
   z-index: 9999;
 }
 
+.product-section {
+  background-color: #fff;
+}
+
 @media (max-width: 460px) {
   .container {
     padding: 0 15px;

@@ -53,6 +53,7 @@ export const translations = {
       deleteAccountAlert: "Вы точно хотите Удалить аккаунт?",
       signOutAlert: "Вы уверены, что хотите Выйти из аккаунта?",
       clearPromoInputAriaLabel: "Очистить поле ввода промокода",
+      tryAgain: "Попробовать снова",
     },
     sorting: {
       titleSort: "Сортировка:",
@@ -82,6 +83,8 @@ export const translations = {
       nothingFound: "Ничего не найдено",
       pageNotFound: "Страница не найдена",
       unknownTitleCategory: "Неизвестно",
+      productPageNetworkError1: "Ошибка!",
+      productPageNetworkError2: "Не удалось загрузить страницу товара.",
     },
     categories: {
       burgers: "Бургеры",
@@ -340,6 +343,7 @@ export const translations = {
       deleteAccountAlert: "Are you sure you want to delete your account?",
       signOutAlert: "Are you sure you want to Sign out?",
       clearPromoInputAriaLabel: "Clear promo code input",
+      tryAgain: "Try again",
     },
     sorting: {
       titleSort: "Sorting:",
@@ -369,6 +373,8 @@ export const translations = {
       nothingFound: "Nothing found",
       pageNotFound: "Page not found",
       unknownTitleCategory: "Unknown",
+      productPageNetworkError1: "Error!",
+      productPageNetworkError2: "Failed to load product page.",
     },
     categories: {
       burgers: "Burgers",

@@ -31,10 +31,17 @@ const cartSlice = createSlice({
         if (findItem.count === 99) return;
         findItem.count = (findItem.count ?? 1) + 1;
       } else {
+        // При добавлении нового товара сохраняем его данные для Optimistic UI
         state.items.push({
           id: payload.id,
           instanceId: iid,
           count: 1,
+          name_ru: payload.name_ru,
+          name_en: payload.name_en,
+          price_rub: payload.price_rub,
+          price_usd: payload.price_usd,
+          image: payload.image,
+          size: payload.size,
         });
         if (!state.savedDate) state.savedDate = formatDate();
       }

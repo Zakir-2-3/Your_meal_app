@@ -1,10 +1,10 @@
 import { useState, useCallback, useRef } from "react";
 
-import axios from "axios";
-
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/store/store";
 import { setManyRatings } from "@/store/slices/productMetaSlice";
+
+import { supabase } from "@/lib/supabase/supabaseClient";
 
 import { translations } from "@/i18n/translations";
 
@@ -62,40 +62,25 @@ export const useProductLoader = (): UseProductLoaderReturn => {
       setUiPhase("loading");
 
       try {
-        let data: Item[] = [];
+        let query = supabase.from("products").select("*");
 
+        // Логика фильтрации
         if (searchValue) {
-          const res = await axios.get<Item[]>(
-            `https://6794c225aad755a134ea56b6.mockapi.io/items?search=${encodeURIComponent(
-              searchValue,
-            )}`,
-            { signal: controller.signal },
-          );
-
-          const searchLower = searchValue.toLowerCase().trim();
-          data = res.data.filter(
-            (item) =>
-              item.name_ru.toLowerCase().includes(searchLower) ||
-              item.name_en.toLowerCase().includes(searchLower),
+          query = query.or(
+            `name_ru.ilike.%${searchValue}%,name_en.ilike.%${searchValue}%`,
           );
         } else if (categoryKey) {
-          const categoryParam = `category=${encodeURIComponent(
-            translations.ru.categories[categoryKey],
-          )}`;
-          const res = await axios.get<Item[]>(
-            `https://6794c225aad755a134ea56b6.mockapi.io/items?${categoryParam}`,
-            { signal: controller.signal },
-          );
-          data = res.data;
-        } else {
-          const res = await axios.get<Item[]>(
-            `https://6794c225aad755a134ea56b6.mockapi.io/items`,
-            { signal: controller.signal },
-          );
-          data = res.data;
+          const categoryName = translations.ru.categories[categoryKey];
+          query = query.eq("category", categoryName);
         }
 
-        const prepared = data.map((it) => ({
+        // Выполняем запрос с поддержкой отмены
+        const { data, error } = await query.abortSignal(controller.signal);
+
+        if (error) throw error;
+
+        // Приводим данные к нужному типу
+        const prepared = (data as Item[]).map((it) => ({
           ...it,
           instanceId: String(it.id),
         }));
@@ -106,6 +91,7 @@ export const useProductLoader = (): UseProductLoaderReturn => {
         setUiPhase(prepared.length ? "ready" : "empty");
         hasLoadedRef.current = true;
 
+        // Логика рейтингов
         const patch: Record<string, number> = {};
         for (const it of prepared) {
           if (ratings[it.instanceId!] == null) {
@@ -134,14 +120,13 @@ export const useProductLoader = (): UseProductLoaderReturn => {
           }
         }
       } catch (e: any) {
-        // Игнорируем ошибки отмены – это не настоящая ошибка
-        if (e?.name === "AbortError") return;
+        // Игнорируем ошибки отмены
+        if (e?.name === "AbortError" || e?.message === "Fetch aborted") return;
         console.error("Error loading goods:", e);
         setUiPhase("empty");
         hasLoadedRef.current = true;
       } finally {
         loadingRef.current = false;
-        // Очищаем ссылку на контроллер, если он наш
         if (abortControllerRef.current === controller) {
           abortControllerRef.current = null;
         }
@@ -156,7 +141,6 @@ export const useProductLoader = (): UseProductLoaderReturn => {
     setOriginalItems([]);
     setBaseDisplayedItems([]);
     setUiPhase("idle");
-    // Отменяем текущий запрос при сбросе
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;

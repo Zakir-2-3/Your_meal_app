@@ -22,10 +22,12 @@
       align-items: center;
       & > P {
         font-size: 26px;
-        margin-top: 25%;
         text-align: center;
       }
     }
+  }
+  .nav-buttons-placeholder {
+    height: 68px;
   }
   &__img {
     position: relative;

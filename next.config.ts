@@ -4,12 +4,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.100.90", "*.trycloudflare.com"],
 
   images: {
+    unoptimized: true,
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "burgerkings.ru",
-        pathname: "/image/**",
-      },
       {
         protocol: "https",
         hostname: "lh3.googleusercontent.com",
@@ -18,12 +14,7 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "hxkhkagppruuaudgtbwt.supabase.co",
-        pathname: "/storage/v1/object/public/avatars/**",
-      },
-      {
-        protocol: "https",
-        hostname: "orderapp-app-static.burgerkingrus.ru",
-        pathname: "/**",
+        pathname: "/storage/v1/**",
       },
     ],
   },
@@ -81,7 +72,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline' fonts.googleapis.com; " +
               "font-src 'self' fonts.gstatic.com; " +
               "img-src 'self' data: https: blob:; " +
-              "connect-src 'self' https://hxkhkagppruuaudgtbwt.supabase.co https://6794c225aad755a134ea56b6.mockapi.io https://nominatim.openstreetmap.org https://open.er-api.com; " +
+              "connect-src 'self' https://hxkhkagppruuaudgtbwt.supabase.co https://nominatim.openstreetmap.org https://open.er-api.com; " +
               "frame-ancestors 'none';",
           },
           {

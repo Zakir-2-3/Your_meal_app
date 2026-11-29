@@ -5,10 +5,11 @@ import dynamic from "next/dynamic";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 
+import { Pagination } from "@/components/ui/Pagination/Pagination";
+
 import { useTranslate } from "@/hooks/app/useTranslate";
 
 import { SortBarProps } from "@/types/components/ui/sort-bar";
-import { LoadMoreButtonProps } from "@/types/product/load-more-button";
 import { HomeContentProps } from "@/types/components/home/home-content";
 import { ProductGridProps } from "@/types/components/product/product-grid";
 
@@ -59,16 +60,6 @@ const ProductGrid = dynamic<
   },
 );
 
-const LoadMoreButton = dynamic<LoadMoreButtonProps>(
-  () =>
-    import("@/UI/buttons/LoadMoreButton/LoadMoreButton").then(
-      (mod) => mod.LoadMoreButton,
-    ),
-  {
-    ssr: false,
-  },
-);
-
 export default function HomeContent({
   displayedItems,
   uiPhase,
@@ -80,11 +71,12 @@ export default function HomeContent({
   setSearchValue,
   onSearchToggle,
   onRemoveFromFavorites,
-  handleLoadMore,
-  noMorePulse,
   handleSortChange,
   isProductNavigating,
   onProductNavigate,
+  currentPage,
+  totalPages,
+  onPageChange,
 }: HomeContentProps) {
   const { t } = useTranslate();
 
@@ -94,8 +86,6 @@ export default function HomeContent({
   const favoritesLength = useSelector(
     (state: RootState) => state.productMeta.favorites.length,
   );
-
-  const { loadMore } = t.buttons;
 
   return (
     <div className="container main-content-wrapper">
@@ -125,15 +115,15 @@ export default function HomeContent({
           isProductNavigating={isProductNavigating}
           onProductNavigate={onProductNavigate}
         />
+
         {uiPhase === "ready" &&
           displayedItems.length > 0 &&
           !searchValue &&
-          (sortBy !== "favorites" ||
-            displayedItems.length < favoritesLength) && (
-            <LoadMoreButton
-              onClick={handleLoadMore}
-              label={loadMore}
-              noMorePulse={noMorePulse}
+          sortBy !== "favorites" && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
             />
           )}
       </section>

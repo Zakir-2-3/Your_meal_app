@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
-
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-
 import { toast } from "react-toastify";
 
 import { useDispatch, useSelector } from "react-redux";
@@ -16,7 +14,6 @@ import HeroSection from "@/components/layout/HeroSection/HeroSection";
 
 import { useTranslate } from "@/hooks/app/useTranslate";
 import { useProductLoader } from "@/hooks/product/useProductLoader";
-import { useProductPagination } from "@/hooks/product/useProductPagination";
 
 import { sortItemsWithAnimation } from "@/utils/cart/insertSorted";
 
@@ -29,18 +26,13 @@ import type { CategoryKey } from "@/types/product/category";
 
 import "@/styles/home.scss";
 
+const ITEMS_PER_PAGE = 6; // Кол-во товаров на одной странице
+
 export default function HomeClient() {
-  const {
-    originalItems,
-    baseDisplayedItems,
-    uiPhase,
-    loadProducts,
-    resetProducts,
-    updateBaseDisplayedItems,
-  } = useProductLoader();
+  const { baseDisplayedItems, uiPhase, loadProducts, resetProducts } =
+    useProductLoader();
 
   const searchParams = useSearchParams();
-
   const dispatch = useDispatch<AppDispatch>();
 
   const { activeIndex } = useSelector((state: RootState) => state.category);
@@ -55,6 +47,8 @@ export default function HomeClient() {
   const [prevSortBy, setPrevSortBy] = useState(sort.by);
   const [searchValue, setSearchValue] = useState("");
 
+  const [currentPage, setCurrentPage] = useState(1);
+
   const { t } = useTranslate();
   const pathname = usePathname();
 
@@ -64,21 +58,9 @@ export default function HomeClient() {
   const isLoadingRef = useRef(false);
   const lastCategoryRef = useRef<string | undefined>(undefined);
   const lastSearchRef = useRef<string>("");
-  const initialFavLoadDone = useRef(false);
-
-  const { handleLoadMore, resetPagination, noMorePulse } = useProductPagination(
-    {
-      originalItems,
-      baseDisplayedItems,
-      updateBaseDisplayedItems,
-      displayedItems,
-      setDisplayedItems,
-    },
-  );
 
   const loadProductsStable = useCallback(async () => {
     if (!categoryKey) return;
-
     if (isLoadingRef.current) return;
     if (
       lastCategoryRef.current === categoryKey &&
@@ -92,9 +74,8 @@ export default function HomeClient() {
     lastSearchRef.current = searchValue;
 
     try {
-      resetPagination();
+      setCurrentPage(1); // При смене категории/поиска сбрасываем на 1 страницу
       setDisplayedItems([]);
-      initialFavLoadDone.current = false;
       await loadProducts(categoryKey, searchValue);
     } catch (e: any) {
       console.error("Load error:", e);
@@ -103,7 +84,7 @@ export default function HomeClient() {
     } finally {
       isLoadingRef.current = false;
     }
-  }, [categoryKey, searchValue, loadProducts, resetProducts, resetPagination]);
+  }, [categoryKey, searchValue, loadProducts, resetProducts]);
 
   useEffect(() => {
     if (!categoryKey) return;
@@ -111,7 +92,6 @@ export default function HomeClient() {
     return () => clearTimeout(timer);
   }, [categoryKey, searchValue, loadProductsStable]);
 
-  // Основной эффект для первой загрузки и смены сортировки
   useEffect(() => {
     if (uiPhase !== "ready" || !baseDisplayedItems.length) return;
 
@@ -119,44 +99,17 @@ export default function HomeClient() {
       let animated: UIItem[];
 
       if (sort.by === "favorites") {
-        const LOAD_MORE_COUNT = 6;
         const favSet = new Set(favorites);
         const favItems = baseDisplayedItems.filter((it) =>
           favSet.has(it.instanceId!),
         );
-
-        const missingIds = [...favSet].filter(
-          (iid) => !baseDisplayedItems.some((it) => it.instanceId === iid),
-        );
-
-        const extraItems = missingIds
-          .map((iid) => {
-            const originalId = iid.includes("-copy-")
-              ? iid.split("-copy-")[0]
-              : iid;
-            const original = baseDisplayedItems.find(
-              (it) => String(it.id) === originalId,
-            );
-            if (!original) return null;
-            return { ...original, instanceId: iid };
-          })
-          .filter(Boolean) as UIItem[];
-
-        const allFavItems = [...favItems, ...extraItems];
-        const firstBatch = allFavItems.slice(0, LOAD_MORE_COUNT);
         animated =
-          firstBatch.length === 0
+          favItems.length === 0
             ? []
-            : firstBatch.map((item, i) => ({
-                ...item,
-                _animationDelay: `${i * 0.15}s`,
-                _justAdded: false,
-              }));
-        initialFavLoadDone.current = true;
+            : sortItemsWithAnimation(favItems, sort, ratings, favorites);
       } else if (sort.by === "default") {
-        animated = baseDisplayedItems.map((item, i) => ({
+        animated = baseDisplayedItems.map((item) => ({
           ...item,
-          _animationDelay: `${i * 0.15}s`,
           _justAdded: false,
         }));
       } else {
@@ -191,9 +144,8 @@ export default function HomeClient() {
           ? []
           : sortItemsWithAnimation(favItems, sort, ratings, favorites);
     } else if (sort.by === "default") {
-      newItems = baseDisplayedItems.map((item, i) => ({
+      newItems = baseDisplayedItems.map((item) => ({
         ...item,
-        _animationDelay: `${i * 0.15}s`,
         _justAdded: false,
       }));
     } else {
@@ -221,7 +173,6 @@ export default function HomeClient() {
   useEffect(() => {
     if (uiPhase === "loading" && baseDisplayedItems.length === 0) {
       setDisplayedItems([]);
-      initialFavLoadDone.current = false;
     }
   }, [uiPhase, baseDisplayedItems.length]);
 
@@ -229,7 +180,6 @@ export default function HomeClient() {
     setDisplayedItems((prev) =>
       prev.filter((item) => item.instanceId !== instanceId),
     );
-    initialFavLoadDone.current = false;
   }, []);
 
   useEffect(() => {
@@ -254,10 +204,22 @@ export default function HomeClient() {
     const errorParam = searchParams.get("error");
     if (errorParam === "EmailAlreadyRegistered") {
       toast.error(t.toastTr.emailAlreadyRegisteredByPassword);
-      // Убираем параметр из адреса без перезагрузки
       window.history.replaceState({}, "", "/");
     }
   }, [searchParams, t]);
+
+  const totalPages = Math.ceil(displayedItems.length / ITEMS_PER_PAGE);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedItems = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return displayedItems.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [displayedItems, currentPage]);
 
   const showOverlay = uiPhase === "loading";
 
@@ -265,7 +227,7 @@ export default function HomeClient() {
     <>
       <HeroSection />
       <HomeContent
-        displayedItems={displayedItems}
+        displayedItems={paginatedItems}
         uiPhase={uiPhase}
         sortBy={sort.by}
         sortDir={sort.dir}
@@ -275,11 +237,12 @@ export default function HomeClient() {
         setSearchValue={setSearchValue}
         onSearchToggle={setIsSearchOpen}
         onRemoveFromFavorites={handleRemoveFromFavorites}
-        handleLoadMore={handleLoadMore}
-        noMorePulse={noMorePulse}
         handleSortChange={(next) => dispatch(setSort(next))}
         isProductNavigating={isProductNavigating}
         onProductNavigate={() => setIsProductNavigating(true)}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
       />
       {showOverlay && (
         <>
