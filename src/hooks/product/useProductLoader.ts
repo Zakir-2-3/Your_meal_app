@@ -1,35 +1,32 @@
-import { useState, useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
-import { AppDispatch, RootState } from "@/store/store";
+import type { AppDispatch, RootState } from "@/store/store";
 import { setManyRatings } from "@/store/slices/productMetaSlice";
 
 import { supabase } from "@/lib/supabase/supabaseClient";
 
 import { translations } from "@/i18n/translations";
 
-import { Item } from "@/types/product/item";
-import { CategoryKey } from "@/types/product/category";
-import {
+import type {
   UIPhase,
   UseProductLoaderReturn,
 } from "@/types/hooks/use-product-loader";
+import type { Item } from "@/types/product/item";
+import type { CategoryKey } from "@/types/product/category";
 
 export const useProductLoader = (): UseProductLoaderReturn => {
+  const dispatch = useDispatch<AppDispatch>();
+
+  const { isAuth } = useSelector((state: RootState) => state.user);
+  const { ratings } = useSelector((state: RootState) => state.productMeta);
+
   const [originalItems, setOriginalItems] = useState<Item[]>([]);
   const [baseDisplayedItems, setBaseDisplayedItems] = useState<Item[]>([]);
   const [uiPhase, setUiPhase] = useState<UIPhase>("idle");
 
-  const loadingRef = useRef(false);
   const hasLoadedRef = useRef(false);
   const abortControllerRef = useRef<AbortController | null>(null);
-
-  const dispatch = useDispatch<AppDispatch>();
-
-  const { isAuth } = useSelector((state: RootState) => state.user);
-  const { ratings, metaSynced } = useSelector(
-    (state: RootState) => state.productMeta,
-  );
 
   const updateBaseDisplayedItems = useCallback(
     (updater: (prev: Item[]) => Item[]) => {
@@ -39,33 +36,49 @@ export const useProductLoader = (): UseProductLoaderReturn => {
   );
 
   const loadProducts = useCallback(
-    async (categoryKey?: CategoryKey, searchValue?: string) => {
-      // Если уже загружены товары и это не поиск/фильтрация - пропускаем
-      if (hasLoadedRef.current && originalItems.length > 0 && !searchValue) {
-        const isSameCategory = !categoryKey;
-        if (isSameCategory) {
-          return;
-        }
+    async (
+      categoryKey?: CategoryKey,
+      searchValue?: string,
+      favoriteIds?: string[],
+    ) => {
+      if (
+        hasLoadedRef.current &&
+        originalItems.length > 0 &&
+        !searchValue &&
+        !favoriteIds &&
+        !categoryKey
+      ) {
+        return;
       }
 
-      if (loadingRef.current) return;
-
-      // Отменяем предыдущий запрос, если он ещё не завершён
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+
+      // Если открыт режим избранного и список пуст — сразу показываем пустое состояние без запроса
+      if (favoriteIds && favoriteIds.length === 0) {
+        setOriginalItems([]);
+        setBaseDisplayedItems([]);
+        setUiPhase("empty");
+        hasLoadedRef.current = true;
+        return;
       }
 
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
-      loadingRef.current = true;
       setUiPhase("loading");
 
       try {
-        let query = supabase.from("products").select("*");
+        let query = supabase
+          .from("products")
+          .select("*")
+          .order("id", { ascending: true });
 
-        // Логика фильтрации
-        if (searchValue) {
+        if (favoriteIds) {
+          query = query.in("id", favoriteIds);
+        } else if (searchValue) {
           query = query.or(
             `name_ru.ilike.%${searchValue}%,name_en.ilike.%${searchValue}%`,
           );
@@ -74,12 +87,11 @@ export const useProductLoader = (): UseProductLoaderReturn => {
           query = query.eq("category", categoryName);
         }
 
-        // Выполняем запрос с поддержкой отмены
         const { data, error } = await query.abortSignal(controller.signal);
 
         if (error) throw error;
+        if (controller.signal.aborted) return;
 
-        // Приводим данные к нужному типу
         const prepared = (data as Item[]).map((it) => ({
           ...it,
           instanceId: String(it.id),
@@ -87,11 +99,10 @@ export const useProductLoader = (): UseProductLoaderReturn => {
 
         setOriginalItems(prepared);
         setBaseDisplayedItems(prepared);
-
         setUiPhase(prepared.length ? "ready" : "empty");
         hasLoadedRef.current = true;
 
-        // Логика рейтингов
+        // Задаём стартовый рейтинг 3–5 товарам, у которых ещё нет оценки, и сохраняем в БД
         const patch: Record<string, number> = {};
         for (const it of prepared) {
           if (ratings[it.instanceId!] == null) {
@@ -119,24 +130,28 @@ export const useProductLoader = (): UseProductLoaderReturn => {
             }
           }
         }
-      } catch (e: any) {
-        // Игнорируем ошибки отмены
-        if (e?.name === "AbortError" || e?.message === "Fetch aborted") return;
+      } catch (e) {
+        const err = e as { name?: string; message?: string };
+        if (
+          controller.signal.aborted ||
+          err?.name === "AbortError" ||
+          err?.message === "Fetch aborted"
+        ) {
+          return;
+        }
         console.error("Error loading goods:", e);
         setUiPhase("empty");
         hasLoadedRef.current = true;
       } finally {
-        loadingRef.current = false;
         if (abortControllerRef.current === controller) {
           abortControllerRef.current = null;
         }
       }
     },
-    [dispatch, isAuth, metaSynced, ratings, originalItems.length],
+    [dispatch, isAuth, ratings, originalItems.length],
   );
 
   const resetProducts = useCallback(() => {
-    loadingRef.current = false;
     hasLoadedRef.current = false;
     setOriginalItems([]);
     setBaseDisplayedItems([]);

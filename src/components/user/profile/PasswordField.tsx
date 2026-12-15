@@ -32,6 +32,7 @@ const PasswordField = ({
               id="user-new-password"
               type={showPassword ? "text" : "password"}
               placeholder={translations.newPasswordUserLabel}
+              maxLength={11}
               className="personal-account__input personal-account__input--edit"
               {...register(
                 "newPassword",
@@ -64,6 +65,7 @@ const PasswordField = ({
               id="user-repeat-password"
               type={showPassword ? "text" : "password"}
               placeholder={translations.repeatPasswordPlaceholder}
+              maxLength={11}
               className="personal-account__input personal-account__input--edit"
               {...register(
                 "repeatPassword",

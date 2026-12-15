@@ -151,6 +151,27 @@
   }
 }
 
+.total-price-item-list ul.total-price-item-list-skeleton {
+  padding-right: 0;
+
+  .sk-block {
+    @include mixins.sk-block(2px);
+    height: 21px;
+    width: 100%;
+  }
+}
+
+.total-price-item-list:has(.total-price-item-list-skeleton) {
+  overflow: hidden;
+}
+
+.total-price-tips.is-locked {
+  .tip-option {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
 @media (max-width: 1100px) {
   .total-price-item-list li {
     & > span:nth-of-type(2) {
@@ -170,18 +191,4 @@
     color: green !important;
     border-bottom: 1px solid green !important;
   }
-}
-
-.total-price-item-list ul.total-price-item-list-skeleton {
-  padding-right: 0;
-
-  .sk-block {
-    @include mixins.sk-block(2px);
-    height: 21px;
-    width: 100%;
-  }
-}
-
-.total-price-item-list:has(.total-price-item-list-skeleton) {
-  overflow: hidden;
 }

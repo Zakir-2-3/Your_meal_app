@@ -1,42 +1,93 @@
-import { FC, useRef, useCallback, useState, useEffect } from "react";
+"use client";
+
+import {
+  ChangeEvent,
+  MouseEvent as ReactMouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import debounce from "lodash.debounce";
 
-import { LottieIcon } from "@/components/ui/LottieIcon";
-
 import { useTranslate } from "@/hooks/app/useTranslate";
+
+import { LottieIcon } from "@/components/ui/LottieIcon";
 
 import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
 
-import { FoodCategoriesSearchProps } from "@/types/components/product/food-categories-search";
+import type { FoodCategoriesSearchProps } from "@/types/components/product/food-categories-search";
 
 import searchAnimation from "@/assets/animations/search_animation.json";
 import searchCloseIcon from "@/assets/icons/search-close-icon.svg?url";
 
 import "./FoodCategoriesSearch.scss";
 
-const FoodCategoriesSearch: FC<FoodCategoriesSearchProps> = ({
+const FoodCategoriesSearch = ({
   setSearchValue,
   onSearchToggle,
-}) => {
+  isSearchLoading = false,
+}: FoodCategoriesSearchProps) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+
   const [value, setValue] = useState("");
   const [isHovered, setIsHovered] = useState(false);
   const [searchClick, setSearchClick] = useState(false);
 
-  const inputRef = useRef<HTMLInputElement>(null);
-  const searchRef = useRef<HTMLDivElement>(null);
-
   const { t } = useTranslate();
   const { enterCityGeo } = t.geo;
 
-  // Фокус в инпуте при клике на поиск
+  const updateSearchValue = useCallback(
+    debounce((str: string) => {
+      setSearchValue(str);
+    }, 600),
+    [setSearchValue],
+  );
+
+  const onClickClear = () => {
+    if (value !== "") {
+      updateSearchValue.cancel();
+      setValue("");
+      setSearchValue("");
+      inputRef.current?.focus();
+
+      setSearchClick(false);
+      onSearchToggle?.(false);
+    }
+  };
+
+  const onChangeInput = (e: ChangeEvent<HTMLInputElement>) => {
+    const nextValue = e.target.value;
+    setValue(nextValue);
+    updateSearchValue(nextValue);
+  };
+
+  const onClickSearch = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!searchClick) {
+      setSearchClick(true);
+      onSearchToggle?.(true);
+      return;
+    }
+
+    if (value) {
+      onClickClear();
+    } else {
+      setSearchClick(false);
+      onSearchToggle?.(false);
+    }
+  };
+
   useEffect(() => {
     if (searchClick && inputRef.current) {
       inputRef.current.focus();
     }
   }, [searchClick]);
 
-  // Закрытие поиска при клике вне компонента
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -44,13 +95,10 @@ const FoodCategoriesSearch: FC<FoodCategoriesSearchProps> = ({
         !searchRef.current.contains(event.target as Node) &&
         searchClick
       ) {
-        // Закрываем поиск только если поле пустое
         if (!value) {
           setSearchClick(false);
           onSearchToggle?.(false);
-        }
-        // Если есть текст - оставляем поиск открытым, но убираем фокус
-        else {
+        } else {
           inputRef.current?.blur();
         }
       }
@@ -62,54 +110,13 @@ const FoodCategoriesSearch: FC<FoodCategoriesSearchProps> = ({
     };
   }, [value, searchClick, onSearchToggle]);
 
-  // Функция очистки поиска
-  const onClickClear = () => {
-    if (value !== "") {
-      setValue("");
-      setSearchValue("");
-      inputRef.current?.focus();
+  useEffect(() => {
+    return () => {
+      updateSearchValue.cancel();
+    };
+  }, [updateSearchValue]);
 
-      // Если поле очищено и поиск был открыт - закрываем его
-      setSearchClick(false);
-      onSearchToggle?.(false);
-    }
-  };
-
-  // Задержка поиска товаров через debounce в 600 мс
-  const updateSearchValue = useCallback(
-    debounce((str) => {
-      setSearchValue(str);
-    }, 600),
-    [],
-  );
-
-  // Обработчик изменения input
-  const onChangeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setValue(e.target.value);
-    updateSearchValue(e.target.value);
-  };
-
-  // Обработчик клика на кнопке поиска
-  const onClickSearch = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!searchClick) {
-      setSearchClick(true);
-      onSearchToggle?.(true);
-    } else {
-      // Если есть текст - очищаем, если нет - закрываем поиск
-      if (value) {
-        onClickClear();
-      } else {
-        setSearchClick(false);
-        onSearchToggle?.(false);
-      }
-    }
-  };
-
-  // Определяем, нужно ли показывать X
-  const showCloseIcon = value || searchClick;
+  const showCloseIcon = Boolean(value || searchClick);
 
   return (
     <div
@@ -125,6 +132,8 @@ const FoodCategoriesSearch: FC<FoodCategoriesSearchProps> = ({
         ref={inputRef}
         type="text"
         placeholder={enterCityGeo}
+        readOnly={isSearchLoading}
+        aria-busy={isSearchLoading}
       />
       <CloseButton
         onClick={onClickSearch}

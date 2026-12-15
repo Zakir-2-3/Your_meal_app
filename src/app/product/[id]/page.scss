@@ -36,6 +36,7 @@
       text-align: center;
       margin: 20px auto 0;
       font-style: italic;
+      color: #00000087;
     }
   }
   &__title {
@@ -62,6 +63,9 @@
       top: 52%;
       left: -1px;
       transform: translateY(-125%) rotate(10deg);
+    }
+    p:nth-of-type(2) {
+      font-weight: 500;
     }
   }
   &__add-cart {
@@ -99,6 +103,7 @@
     & span {
       font-size: 18px;
       line-height: 26px;
+      color: #000;
     }
   }
   &__info-size {

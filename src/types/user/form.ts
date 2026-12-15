@@ -14,11 +14,6 @@ export interface UserFormData {
   repeatPassword: string;
 }
 
-export interface UserFormErrors {
-  nameSameError: string;
-  passwordSameError: string;
-}
-
 export interface UserFormValidation {
   nameEditValidation: any;
   optionalPasswordEditValidation: any;

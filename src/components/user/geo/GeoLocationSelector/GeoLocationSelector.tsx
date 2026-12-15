@@ -15,6 +15,9 @@ const GeoLocationSelector = () => {
     initialized,
     city,
     suggestions,
+    suggestionsError,
+    isSearching,
+    isDetecting,
     hasUserTyped,
     iconStatus,
     wrapperRef,
@@ -31,7 +34,20 @@ const GeoLocationSelector = () => {
     getDisplayCity,
   } = useGeoLocation();
 
-  const { determineGeo, changeCityGeo, enterCityGeo } = t.geo;
+  const {
+    determineGeo,
+    changeCityGeo,
+    enterCityGeo,
+    geoNetworkError,
+    geoNothingFound,
+  } = t.geo;
+
+  const trimmedInput = inputValue.trim();
+  const showDropdown =
+    hasUserTyped &&
+    trimmedInput.length > 0 &&
+    !isSearching &&
+    (suggestions.length > 0 || suggestionsError || trimmedInput.length >= 2);
 
   return (
     <div
@@ -41,8 +57,10 @@ const GeoLocationSelector = () => {
       <div className="geo-selector__container">
         {initialized && (
           <button
+            type="button"
             className={`geo-selector__icon geo-selector__icon--${iconStatus}`}
             onClick={inputVisible ? handleCloseInput : handleGeoIconClick}
+            disabled={!inputVisible && isDetecting}
             title={iconStatus === "error" ? determineGeo : changeCityGeo}
           >
             <img src={locationIcon} alt="geo" width={16} height={16} />
@@ -79,17 +97,27 @@ const GeoLocationSelector = () => {
             )}
           </div>
 
-          {hasUserTyped && inputValue.trim() && suggestions.length > 0 && (
+          {showDropdown && (
             <ul className="geo-selector__suggestions">
-              {suggestions.map((s) => (
-                <li
-                  key={s}
-                  className="geo-selector__suggestion"
-                  onClick={() => handleSuggestionClick(s)}
-                >
-                  {s}
+              {suggestionsError ? (
+                <li className="geo-selector__suggestion geo-selector__suggestion--status">
+                  {geoNetworkError}
                 </li>
-              ))}
+              ) : suggestions.length > 0 ? (
+                suggestions.map((s) => (
+                  <li
+                    key={s}
+                    className="geo-selector__suggestion"
+                    onClick={() => handleSuggestionClick(s)}
+                  >
+                    {s}
+                  </li>
+                ))
+              ) : (
+                <li className="geo-selector__suggestion geo-selector__suggestion--status">
+                  {geoNothingFound}
+                </li>
+              )}
             </ul>
           )}
         </div>

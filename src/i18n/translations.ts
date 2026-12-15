@@ -11,10 +11,14 @@ export const translations = {
       determineGeo: "Определить геолокацию",
       changeCityGeo: "Изменить город",
       geoNotDefined: "Не определена",
+      geoDisabledToast: "Включите Геолокацию в настройках",
+      geoAlreadyDetectedToast: "Этот город уже выбран",
+      geoNetworkError: "Ошибка сети. Проверьте интернет",
+      geoNothingFound: "Город не найден",
     },
     headerDropdownMenu: {
       profile: "Профиль",
-      settings: "Настройки",
+      orders: "Заказы",
       signOutTr: "Выйти",
     },
     buttons: {
@@ -24,7 +28,6 @@ export const translations = {
       removeFromCartShort: "Удалить",
       checkout: "Оформить заказ",
       clearCart: "Очистить корзину",
-      loadMore: "Загрузить еще",
       editTr: "Редактировать",
       topUp: "Пополнить",
       withdraw: "Вывести",
@@ -48,8 +51,7 @@ export const translations = {
       removePromoCodeFromListActivePromo: "Отменить промокод",
       topUpAlert: "Пополнить баланс",
       withdrawFundsAlert: "Вывести средства",
-      imageChangeWindowAlert:
-        "Изображение не будет сохранено. Вы уверены, что хотите выйти?",
+      imageChangeWindowAlert: "Изображение не будет сохранено.",
       deleteAccountAlert: "Вы точно хотите Удалить аккаунт?",
       signOutAlert: "Вы уверены, что хотите Выйти из аккаунта?",
       clearPromoInputAriaLabel: "Очистить поле ввода промокода",
@@ -79,7 +81,7 @@ export const translations = {
       carbohydrates: "Углеводы",
       kcal: "ккал",
       kj: "кДж",
-      imageDescription: ". Источник фото: burgerking.ru",
+      imageDescription: "Источник фото: burgerking.ru",
       nothingFound: "Ничего не найдено",
       pageNotFound: "Страница не найдена",
       unknownTitleCategory: "Неизвестно",
@@ -123,6 +125,10 @@ export const translations = {
       orderPopupCart4:
         "Чтобы оформить заказ, пожалуйста, войдите или зарегистрируйтесь.",
     },
+    orders: {
+      myOrders: "Мои заказы",
+      noOrders: "У вас пока нет заказов",
+    },
     user: {
       title: "Личный кабинет YourMeal",
       titleNav: "Личный кабинет",
@@ -150,10 +156,6 @@ export const translations = {
       listPromoCodesFull: "Список промокодов заполнен",
       promoCodeHasAlreadyBeenActivated: "Промокод уже активирован",
       promoCodeAlreadyList: "Промокод уже в списке",
-      maxCustomPromosMessage:
-        "Максимум {count} ручных промокодов. Удалите один из списка.",
-      maxActivatedPromosMessage:
-        "Максимум {count} активных промокодов. Деактивируйте один.",
       passwordUnavailableHint: "Недоступно в Google-аккаунте",
       newPasswordUserLabel: "Новый пароль",
       nameSameErrorTr: "Имя совпадает с текущим",
@@ -244,7 +246,7 @@ export const translations = {
       signInSuccess: "Вы успешно вошли",
       passwordRecoveryError: "Ошибка восстановления пароля",
       resendError: "Ошибка повторной отправки",
-      tooManyAttemptsTryLater: "Слишком много попыток. Попробуйте позже",
+      tooManyAttemptsTryLater: "Слишком много попыток.",
       codeResent: "Код повторно отправлен",
       signInErrorTr: "Ошибка входа",
       signInOrServerError: "Ошибка входа или сервер недоступен",
@@ -301,10 +303,14 @@ export const translations = {
       determineGeo: "Determine geolocation",
       changeCityGeo: "Change city",
       geoNotDefined: "Not defined",
+      geoDisabledToast: "Enable Geolocation in Settings",
+      geoAlreadyDetectedToast: "Current city is already set",
+      geoNetworkError: "Network error. Check your connection",
+      geoNothingFound: "City not found",
     },
     headerDropdownMenu: {
       profile: "Profile",
-      settings: "Settings",
+      orders: "Orders",
       signOutTr: "Sign out",
     },
     buttons: {
@@ -314,7 +320,6 @@ export const translations = {
       removeFromCartShort: "Remove",
       checkout: "Checkout",
       clearCart: "Clear cart",
-      loadMore: "Load more",
       editTr: "Edit",
       topUp: "Top up",
       withdraw: "Withdraw",
@@ -338,8 +343,7 @@ export const translations = {
       removePromoCodeFromListActivePromo: "Cancel promo code",
       topUpAlert: "Top up your balance",
       withdrawFundsAlert: "Withdraw funds",
-      imageChangeWindowAlert:
-        "The image will not be saved. Are you sure you want to exit?",
+      imageChangeWindowAlert: "The image will not be saved.",
       deleteAccountAlert: "Are you sure you want to delete your account?",
       signOutAlert: "Are you sure you want to Sign out?",
       clearPromoInputAriaLabel: "Clear promo code input",
@@ -369,7 +373,7 @@ export const translations = {
       carbohydrates: "Carbohydrates",
       kcal: "kcal",
       kj: "kJ",
-      imageDescription: ". Photo source: burgerking.ru",
+      imageDescription: "Photo source: burgerking.ru",
       nothingFound: "Nothing found",
       pageNotFound: "Page not found",
       unknownTitleCategory: "Unknown",
@@ -412,6 +416,10 @@ export const translations = {
       orderPopupCart3: "Confirmation sent by email.",
       orderPopupCart4: "To place an order, please sign in or sign up.",
     },
+    orders: {
+      myOrders: "My Orders",
+      noOrders: "You don't have any orders yet",
+    },
     user: {
       title: "YourMeal Personal Account",
       titleNav: "Personal Account",
@@ -440,10 +448,6 @@ export const translations = {
       promoCodeHasAlreadyBeenActivated:
         "The promo code has already been activated",
       promoCodeAlreadyList: "The promo code is already on the list",
-      maxCustomPromosMessage:
-        "Maximum {count} custom promo codes. Remove one from the list.",
-      maxActivatedPromosMessage:
-        "Maximum {count} active promo codes. Deactivate one.",
       passwordUnavailableHint: "Not available in Google account",
       newPasswordUserLabel: "New Password",
       nameSameErrorTr: "The name matches the current one",
@@ -523,7 +527,7 @@ export const translations = {
       passwordChangeFailed: "Failed to change password",
       dataUpdatedSuccess: "Data successfully updated",
       dataValidationError: "Error validating data",
-      tooManyAttempts: "Too many attempts.",
+      tooManyAttempts: "Too many attempts: ",
       emailNotVerified: "Email not verified yet. Complete registration",
       userNotFound: "User with this email not found",
       codeSendError: "Error sending code",
@@ -534,7 +538,7 @@ export const translations = {
       signInSuccess: "Sign in successful",
       passwordRecoveryError: "Password recovery error",
       resendError: "Resend error",
-      tooManyAttemptsTryLater: "Too many attempts. Try again later",
+      tooManyAttemptsTryLater: "Too many attempts: ",
       codeResent: "Code resent",
       signInErrorTr: "Sign in error",
       signInOrServerError: "Sign in error or server unavailable",

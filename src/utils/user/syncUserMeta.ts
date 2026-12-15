@@ -1,6 +1,7 @@
-import { AppThunk } from "@/store/store";
-import { persistor } from "@/store/store";
+import { AppThunk, persistor } from "@/store/store";
 import { hydrateMeta, setMetaSynced } from "@/store/slices/productMetaSlice";
+
+import { MetaSyncSource } from "@/types/user/sync";
 
 export const syncUserMetaIfAuth = (): AppThunk<
   Promise<{ favorites: string[]; ratings: Record<string, number> } | null>
@@ -13,14 +14,9 @@ export const syncUserMetaIfAuth = (): AppThunk<
       favorites: localFavorites,
     } = getState().productMeta;
 
-    if (!isAuth || !email) return null;
-
-    if (metaSynced) {
-      return null;
-    }
+    if (!isAuth || !email || metaSynced) return null;
 
     try {
-      // Загружаем данные с сервера
       const res = await fetch("/api/user/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -42,12 +38,10 @@ export const syncUserMetaIfAuth = (): AppThunk<
           ? payload.ratings
           : {};
 
-      // Логика приоритета данных
       let finalFavorites = serverFavorites;
       let finalRatings = serverRatings;
-      let source = "server";
+      let source: MetaSyncSource = "server";
 
-      // Если на сервере нет данных (новый аккаунт) - используем локальные данные
       if (
         serverFavorites.length === 0 &&
         Object.keys(serverRatings).length === 0
@@ -55,29 +49,21 @@ export const syncUserMetaIfAuth = (): AppThunk<
         finalFavorites = localFavorites;
         finalRatings = localRatings;
         source = "local";
-      }
-      // Серверные данные рейтингов в приоритете
-      else if (Object.keys(serverRatings).length > 0) {
+      } else if (Object.keys(serverRatings).length > 0) {
         finalRatings = serverRatings;
-        // Если серверные данные избранных пустые, то используем локальные
         finalFavorites =
           serverFavorites.length > 0 ? serverFavorites : localFavorites;
         source = "server-ratings-priority";
-      }
-      // Если серверные данные избранных пустые, то используем локальные
-      else if (serverFavorites.length === 0 && localFavorites.length > 0) {
+      } else if (serverFavorites.length === 0 && localFavorites.length > 0) {
         finalFavorites = localFavorites;
         finalRatings = localRatings;
         source = "local-favorites";
-      }
-      // По умолчанию используем серверные данные
-      else {
+      } else {
         finalFavorites = serverFavorites;
         finalRatings = serverRatings;
         source = "server-default";
       }
 
-      // Сохраняем выбранные данные на сервер, если использовали локальные
       if (source === "local" || source === "local-favorites") {
         await fetch("/api/user/update", {
           method: "POST",
@@ -90,15 +76,13 @@ export const syncUserMetaIfAuth = (): AppThunk<
         });
       }
 
-      // Применяем выбранные данные
       dispatch(
         hydrateMeta({
           favorites: finalFavorites,
           ratings: finalRatings,
-        })
+        }),
       );
 
-      // Немедленно записываем обновленное состояние в persist storage
       try {
         await persistor.flush();
       } catch (e) {
@@ -109,8 +93,6 @@ export const syncUserMetaIfAuth = (): AppThunk<
       return { favorites: finalFavorites, ratings: finalRatings };
     } catch (error) {
       console.error("Sync failed:", error);
-
-      // При ошибке используем локальные данные
       dispatch(setMetaSynced(true));
 
       try {

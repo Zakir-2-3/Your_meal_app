@@ -97,6 +97,8 @@
   }
   &__place-order {
     margin-bottom: 16px;
+    cursor: default;
+
     & a {
       display: flex;
       align-items: center;
@@ -108,13 +110,15 @@
       font-weight: 600;
       line-height: 1;
       @include mixins.btn-box-shadow-hover;
-    }
-    a.disabled {
-      pointer-events: none;
-      opacity: 0.8;
-      cursor: not-allowed;
+
+      &.disabled {
+        pointer-events: none;
+        opacity: 0.8;
+        cursor: default;
+      }
     }
   }
+
   &__delivery {
     font-size: 13px;
     font-weight: 400;

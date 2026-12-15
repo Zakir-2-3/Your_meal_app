@@ -2,8 +2,8 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 import { DEFAULT_PROMOS } from "@/constants/user/defaults";
 import {
-  MAX_CUSTOM_PROMOS,
   MAX_ACTIVATED_PROMOS,
+  MAX_CUSTOM_PROMOS,
 } from "@/constants/user/promoLimits";
 
 import { PromoState } from "@/types/store/promo-slice";
@@ -24,23 +24,17 @@ const promoSlice = createSlice({
       const { activated = [], customAvailable = [] } = action.payload;
 
       state.activated = activated
-        .filter((code: string) => code.trim())
+        .filter((code) => code.trim())
         .slice(0, MAX_ACTIVATED_PROMOS);
 
       state.customAvailable = customAvailable
         .filter(
-          (code: string) =>
+          (code) =>
             code.trim() &&
             !DEFAULT_PROMOS.includes(code) &&
             !activated.includes(code),
         )
         .slice(0, MAX_CUSTOM_PROMOS);
-    },
-
-    addCustomPromo(state, action: PayloadAction<string>) {
-      const code = action.payload.trim();
-      if (!code) return;
-      state.customAvailable.push(code);
     },
 
     activatePromo(state, action: PayloadAction<string>) {
@@ -63,6 +57,7 @@ const promoSlice = createSlice({
 
       state.activated = state.activated.filter((c) => c !== code);
 
+      // Возвращаем снятый пользовательский промокод обратно в список доступных
       if (
         !DEFAULT_PROMOS.includes(code) &&
         !state.customAvailable.includes(code) &&
@@ -88,7 +83,6 @@ const promoSlice = createSlice({
 });
 
 export const {
-  addCustomPromo,
   activatePromo,
   removePromo,
   deletePromo,

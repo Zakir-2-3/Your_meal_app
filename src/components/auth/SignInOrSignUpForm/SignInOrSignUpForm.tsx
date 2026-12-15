@@ -1,3 +1,7 @@
+"use client";
+
+import { ChangeEvent, FocusEvent } from "react";
+
 import { useFormContext } from "react-hook-form";
 
 import { useTranslate } from "@/hooks/app/useTranslate";
@@ -6,6 +10,7 @@ import { formatName } from "@/utils/auth/formatName";
 import { formatEmail } from "@/utils/auth/formatEmail";
 import { createValidationRules } from "@/utils/auth/validationRules";
 
+import FormField from "@/UI/inputs/FormField";
 import TogglePasswordButton from "@/UI/inputs/TogglePasswordButton";
 
 import { Props } from "@/types/components/auth/sign-in-or-sign-up-form";
@@ -23,11 +28,9 @@ export default function SignInOrSignUpForm({
   isSubmitting,
 }: Props) {
   const { setValue } = useFormContext();
-
   const { t, lang } = useTranslate();
 
   const { signUpTr, forgotPassword, signInAccountTr, orTr } = t.regForm;
-
   const {
     nameLabel,
     emailLabel,
@@ -39,19 +42,20 @@ export default function SignInOrSignUpForm({
 
   const validationRules = createValidationRules(t.formErrors);
 
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatName(e.target.value);
-    setValue("name", formatted, { shouldValidate: true });
+  const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setValue("name", formatName(e.target.value), { shouldValidate: true });
   };
 
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatEmail(e.target.value);
-    setValue("email", formatted, { shouldValidate: true });
+  const syncFormattedEmail = (rawValue: string) => {
+    setValue("email", formatEmail(rawValue), { shouldValidate: true });
   };
 
-  const handleEmailBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    const formatted = formatEmail(e.target.value);
-    setValue("email", formatted, { shouldValidate: true });
+  const handleEmailChange = (e: ChangeEvent<HTMLInputElement>) => {
+    syncFormattedEmail(e.target.value);
+  };
+
+  const handleEmailBlur = (e: FocusEvent<HTMLInputElement>) => {
+    syncFormattedEmail(e.target.value);
   };
 
   return (
@@ -64,10 +68,7 @@ export default function SignInOrSignUpForm({
       onSubmit={onSubmit}
     >
       {isSignUpMode && (
-        <div className="registration-form__field">
-          <label className="registration-form__label" htmlFor="name">
-            {nameLabel}
-          </label>
+        <FormField label={nameLabel} id="name" error={errors.name} lang={lang}>
           <input
             id="name"
             type="text"
@@ -77,23 +78,12 @@ export default function SignInOrSignUpForm({
             })}
             className="registration-form__input"
             placeholder={namePlaceholder}
+            disabled={isSubmitting}
           />
-          {typeof errors.name?.message === "string" && (
-            <p
-              className={`registration-form__input--error ${
-                lang === "en" ? "english-style" : ""
-              }`}
-            >
-              {errors.name.message}
-            </p>
-          )}
-        </div>
+        </FormField>
       )}
 
-      <div className="registration-form__field">
-        <label className="registration-form__label" htmlFor="email">
-          {emailLabel}
-        </label>
+      <FormField label={emailLabel} id="email" error={errors.email} lang={lang}>
         <input
           id="email"
           type="email"
@@ -104,22 +94,16 @@ export default function SignInOrSignUpForm({
           })}
           className="registration-form__input"
           placeholder={emailPlaceholder}
+          disabled={isSubmitting}
         />
-        {typeof errors.email?.message === "string" && (
-          <p
-            className={`registration-form__input--error ${
-              lang === "en" ? "english-style" : ""
-            }`}
-          >
-            {errors.email.message}
-          </p>
-        )}
-      </div>
+      </FormField>
 
-      <div className="registration-form__field">
-        <label className="registration-form__label" htmlFor="password">
-          {passwordLabel}
-        </label>
+      <FormField
+        label={passwordLabel}
+        id="password"
+        error={errors.password}
+        lang={lang}
+      >
         <div className="registration-form__password-container">
           <input
             id="password"
@@ -127,22 +111,14 @@ export default function SignInOrSignUpForm({
             {...register("password", validationRules.passwordValidation)}
             className="registration-form__input"
             placeholder={passwordPlaceholder}
+            disabled={isSubmitting}
           />
           <TogglePasswordButton
             visible={showPassword}
             onToggle={togglePassword}
           />
         </div>
-        {typeof errors.password?.message === "string" && (
-          <p
-            className={`registration-form__input--error ${
-              lang === "en" ? "english-style" : ""
-            }`}
-          >
-            {errors.password.message}
-          </p>
-        )}
-      </div>
+      </FormField>
 
       {passwordError && (
         <p className="registration-form__input--error-password">

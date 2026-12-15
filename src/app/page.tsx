@@ -1,5 +1,11 @@
+import { Suspense } from "react";
+
 import HomeClientWrapper from "@/components/home/HomeClientWrapper";
 
 export default function Home() {
-  return <HomeClientWrapper />;
+  return (
+    <Suspense fallback={null}>
+      <HomeClientWrapper />
+    </Suspense>
+  );
 }

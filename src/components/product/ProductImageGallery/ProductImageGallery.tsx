@@ -1,20 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 
 import useEmblaCarousel from "embla-carousel-react";
 
-import { ProductImageGalleryProps } from "@/types/components/common/product-image-gallery";
+import type { ProductImageGalleryProps } from "@/types/components/common/product-image-gallery";
 
 import arrowIcon from "@/assets/icons/arrow-icon.svg?url";
 
 import "./ProductImageGallery.scss";
 
-type Props = ProductImageGalleryProps & { children?: ReactNode };
-
-const ProductImageGallery = ({ images, alt, children }: Props) => {
+const ProductImageGallery = ({
+  images,
+  alt,
+  children,
+}: ProductImageGalleryProps) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [emblaThumbsRef, emblaThumbsApi] = useEmblaCarousel({
     align: "end",
@@ -35,7 +36,7 @@ const ProductImageGallery = ({ images, alt, children }: Props) => {
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
 
-  // Синхронизация основного изображения с блоками
+  // Синхронизируем активный слайд с лентой миниатюр
   useEffect(() => {
     if (!emblaApi || !emblaThumbsApi) return;
 
@@ -49,7 +50,7 @@ const ProductImageGallery = ({ images, alt, children }: Props) => {
       const firstVisible = inView[0];
       const lastVisible = inView[inView.length - 1];
 
-      // Двигаем миниатюры только если активная вышла за пределы видимых
+      // Подкручиваем ленту миниатюр только если активная вышла за пределы видимой области
       if (index > lastVisible || index < firstVisible) {
         emblaThumbsApi.scrollTo(index);
       }
@@ -63,7 +64,7 @@ const ProductImageGallery = ({ images, alt, children }: Props) => {
     };
   }, [emblaApi, emblaThumbsApi]);
 
-  // Клик по миниатюре — скроллим основное изображение
+  // Переключаем основной слайд при выборе миниатюры свайпом или кликом
   useEffect(() => {
     if (!emblaThumbsApi || !emblaApi) return;
 
@@ -97,10 +98,18 @@ const ProductImageGallery = ({ images, alt, children }: Props) => {
         </div>
       </div>
 
-      <button className="product-gallery__prev" onClick={scrollPrev}>
+      <button
+        type="button"
+        className="product-gallery__prev"
+        onClick={scrollPrev}
+      >
         <img src={arrowIcon} width={18} height={18} alt="arrow-icon" />
       </button>
-      <button className="product-gallery__next" onClick={scrollNext}>
+      <button
+        type="button"
+        className="product-gallery__next"
+        onClick={scrollNext}
+      >
         <img src={arrowIcon} width={18} height={18} alt="arrow-icon" />
       </button>
 
@@ -108,6 +117,7 @@ const ProductImageGallery = ({ images, alt, children }: Props) => {
         <div className="product-gallery__thumbs-container">
           {images.map((src, index) => (
             <button
+              type="button"
               key={index}
               className={`product-gallery__thumb ${
                 index === selectedIndex ? "is-selected" : ""

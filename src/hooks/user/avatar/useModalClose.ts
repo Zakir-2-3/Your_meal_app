@@ -1,14 +1,14 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useTranslate } from "@/hooks/app/useTranslate";
 
 import { UseModalCloseProps } from "@/types/hooks/use-modal-close";
 
 export const useModalClose = ({ onClose, imageSrc }: UseModalCloseProps) => {
+  const { t } = useTranslate();
   const [closing, setClosing] = useState(false);
   const modalRef = useRef<HTMLDivElement | null>(null);
 
-  const { t } = useTranslate();
   const { imageChangeWindowAlert } = t.buttons;
 
   const handleRequestClose = useCallback(() => {
@@ -17,6 +17,7 @@ export const useModalClose = ({ onClose, imageSrc }: UseModalCloseProps) => {
       if (!confirmed) return;
     }
 
+    // Даём проиграться CSS-анимации закрытия перед размонтированием модалки
     setClosing(true);
     setTimeout(() => {
       onClose();

@@ -5,5 +5,3 @@ export interface SortBarProps {
   dir: SortDir;
   onChange: (next: { by: SortBy; dir: SortDir }) => void;
 }
-
-export type { SortBy, SortDir };

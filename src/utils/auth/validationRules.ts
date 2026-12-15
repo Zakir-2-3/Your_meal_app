@@ -70,6 +70,7 @@ export const createValidationRules = (formErrors: any) => {
         if (!value) return true;
         const password = String(value).trim();
         if (password.length < 5) return formErrors.PASSWORD_MIN_LENGTH;
+        if (password.length > 10) return formErrors.PASSWORD_MAX_LENGTH;
         if (/^\d/.test(password)) return formErrors.PASSWORD_STARTS_WITH_NUMBER;
         if (/[а-яА-ЯЁё]/.test(password)) return formErrors.PASSWORD_CYRILLIC;
         if (!/^[A-Za-z0-9]+$/.test(password))

@@ -1,19 +1,20 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { useDispatch } from "react-redux";
 import { AppDispatch } from "@/store/store";
 import { addItem, minusItem, removeItem } from "@/store/slices/cartSlice";
 
+import { useTranslate } from "@/hooks/app/useTranslate";
+import { usePriceFormatter } from "@/hooks/cart/usePriceFormatter";
+
 import QuantityControl from "@/components/product/QuantityControl/QuantityControl";
 
 import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
-
-import { useTranslate } from "@/hooks/app/useTranslate";
-import { usePriceFormatter } from "@/hooks/cart/usePriceFormatter";
 
 import { CartPageItemProps } from "@/types/components/product/cart-page";
 
@@ -25,17 +26,20 @@ const CartPageItem = ({
   hasDiscount,
   isProductNavigating,
   onNavigate,
+  isLocked,
 }: CartPageItemProps) => {
-  const { t } = useTranslate();
-
   const pathname = usePathname();
   const dispatch = useDispatch<AppDispatch>();
-
+  const { t } = useTranslate();
   const { getConvertedPrice } = usePriceFormatter();
 
   const { grams } = t.product;
   const { discount2Tr } = t.cart;
   const { removeFromCartAriaLabel } = t.buttons;
+
+  const productHref = `/product/${item.instanceId}`;
+  const isLinkDisabled =
+    pathname === productHref || isProductNavigating || isLocked;
 
   const itemTotal = item.price_rub * item.count;
   const itemTotalUSD = (item.price_usd ?? 0) * item.count;
@@ -43,6 +47,7 @@ const CartPageItem = ({
     price_rub: itemTotal,
     price_usd: itemTotalUSD,
   });
+
   const discountedItemTotal = Math.round(itemTotal * (1 - discount / 100));
   const discountedItemTotalUSD = Math.round(
     itemTotalUSD * (1 - discount / 100),
@@ -52,8 +57,8 @@ const CartPageItem = ({
     price_usd: discountedItemTotalUSD,
   });
 
-  const handleProductClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (pathname === `/product/${item.instanceId}` || isProductNavigating) {
+  const handleProductClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (pathname === productHref || isProductNavigating) {
       e.preventDefault();
       return;
     }
@@ -65,6 +70,12 @@ const CartPageItem = ({
       addItem({
         id: String(item.id),
         instanceId: item.instanceId,
+        name_ru: item.name_ru,
+        name_en: item.name_en,
+        price_rub: item.price_rub,
+        price_usd: item.price_usd,
+        image: item.image,
+        size: item.size,
       }),
     );
   };
@@ -78,31 +89,26 @@ const CartPageItem = ({
   };
 
   return (
-    <li className="cart-page-section__item">
+    <li className={`cart-page-section__item ${isLocked ? "is-locked" : ""}`}>
       <div className="cart-page-section__img">
         <Image src={item.image} alt={item.name} width={100} height={100} />
       </div>
 
       <div className="cart-page-section__description">
         <Link
-          href={`/product/${item.instanceId}`}
+          href={productHref}
           onClick={handleProductClick}
           style={{
-            pointerEvents:
-              pathname === `/product/${item.instanceId}` || isProductNavigating
-                ? "none"
-                : "auto",
-            opacity:
-              pathname === `/product/${item.instanceId}` || isProductNavigating
-                ? 0.6
-                : 1,
+            pointerEvents: isLinkDisabled ? "none" : "auto",
+            opacity: isLinkDisabled ? 0.6 : 1,
           }}
         >
           <h3 className="cart-page-section__name">{item.name}</h3>
         </Link>
         <div className="cart-page-section__size">
-          {item.size}
-          {grams}
+          {Number(item.size) === 0 || !item.size
+            ? `~${grams}`
+            : `${item.size}${grams}`}
         </div>
       </div>
 
@@ -123,15 +129,15 @@ const CartPageItem = ({
 
       <QuantityControl
         count={item.count}
-        onClickPlus={handlePlus}
-        onClickMinus={handleMinus}
+        onClickPlus={() => !isLocked && handlePlus()}
+        onClickMinus={() => !isLocked && handleMinus()}
       />
 
       <CloseButton
         className="cart-page-section__remove-item"
         width={18}
         height={19}
-        onClick={handleRemove}
+        onClick={() => !isLocked && handleRemove()}
         ariaLabel={`${removeFromCartAriaLabel} ${item.name}`}
       />
     </li>

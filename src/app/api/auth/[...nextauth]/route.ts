@@ -1,9 +1,13 @@
-import NextAuth from "next-auth";
-import type { AuthOptions } from "next-auth";
+import NextAuth, { type AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 
-import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
 import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
+import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
+
+import { AppJWT, AppSession } from "@/types/auth/next-auth";
+
+const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 дней
+const STALE_CODES_TTL_MS = 2 * 60 * 60 * 1000; // 2 часа
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -22,30 +26,29 @@ export const authOptions: AuthOptions = {
   ],
   session: {
     strategy: "jwt",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: SESSION_MAX_AGE_SEC,
   },
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider === "google" && user?.email) {
         await cleanupOldUsers();
 
-        // Удаляем временные данные из VerificationCode, если им >2 часов
         await supabaseAdmin
           .from("VerificationCode")
           .delete()
           .lt(
             "createdAt",
-            new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+            new Date(Date.now() - STALE_CODES_TTL_MS).toISOString(),
           );
 
         const { data: existingUser } = await supabaseAdmin
           .from("users")
           .select("id, password")
           .eq("email", user.email)
-          .single();
+          .maybeSingle();
 
+        // Блокируем вход через Google, если почта уже зарегистрирована по паролю
         if (existingUser?.password) {
-          // Перенаправляем на главную с параметром ошибки
           return "/?error=EmailAlreadyRegistered";
         }
       }
@@ -53,28 +56,25 @@ export const authOptions: AuthOptions = {
     },
 
     async jwt({ token, user, account }) {
-      // Удаляем старых пользователей и аватарки
+      const appToken = token as AppJWT;
       await cleanupOldUsers();
 
-      // При первом входе через Google
+      // При первом входе через Google синхронизируем или создаём профиль в Supabase
       if (account && user?.email) {
-        // Проверяем, есть ли пользователь в Supabase
         const { data: existingUser } = await supabaseAdmin
           .from("users")
           .select("*")
           .eq("email", user.email)
-          .single();
+          .maybeSingle();
 
         if (existingUser) {
-          // Если Google-аккаунт обновляем токен из БД
-          token.id = existingUser.id;
-          token.email = existingUser.email;
-          token.name = existingUser.name;
-          token.picture = existingUser.avatar;
-          return token;
+          appToken.id = existingUser.id;
+          appToken.email = existingUser.email;
+          appToken.name = existingUser.name;
+          appToken.picture = existingUser.avatar;
+          return appToken;
         }
 
-        // Если пользователя нет — создаём нового Google-пользователя
         const { data: newUser, error: insertError } = await supabaseAdmin
           .from("users")
           .insert([
@@ -90,31 +90,37 @@ export const authOptions: AuthOptions = {
 
         if (insertError) {
           console.error("Error creating user:", insertError);
-          token.error = "SignInError";
-          return token;
+          appToken.error = "SignInError";
+          return appToken;
         }
 
-        token.id = newUser.id;
-        token.email = newUser.email;
-        token.name = newUser.name;
-        token.picture = newUser.avatar;
-        return token;
+        appToken.id = newUser.id;
+        appToken.email = newUser.email;
+        appToken.name = newUser.name;
+        appToken.picture = newUser.avatar;
+        return appToken;
       }
 
-      return token;
+      return appToken;
     },
 
-    async session({ session, token }: { session: any; token: any }) {
-      if (token.error) {
-        session.error = token.error;
-        return session;
+    async session({ session, token }) {
+      const appSession = session as AppSession;
+      const appToken = token as AppJWT;
+
+      if (appToken.error) {
+        appSession.error = appToken.error;
+        return appSession;
       }
 
-      session.user.id = token.id;
-      session.user.email = token.email;
-      session.user.name = token.name;
-      session.user.image = token.picture;
-      return session;
+      if (appSession.user) {
+        appSession.user.id = appToken.id;
+        appSession.user.email = appToken.email;
+        appSession.user.name = appToken.name;
+        appSession.user.image = appToken.picture;
+      }
+
+      return appSession;
     },
   },
   secret: process.env.NEXTAUTH_SECRET!,

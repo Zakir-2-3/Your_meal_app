@@ -1,46 +1,37 @@
-"use client";
-
-import React from "react";
-
-import { Props } from "@/types/components/common/rating-stars";
+import type { Props } from "@/types/components/common/rating-stars";
 
 import "./RatingStars.scss";
 
-export default function RatingStars({
-  value = 0,
-  onChange,
-  as = "div",
-}: Props) {
-  const stars = [1, 2, 3, 4, 5];
+const STARS = [1, 2, 3, 4, 5];
+
+const RatingStars = ({ value = 0, onChange, as = "div" }: Props) => {
   const isReadOnly = !onChange;
   const Tag = as;
 
   return (
     <Tag className="rating-stars">
-      {stars.map((s) => {
-        const filled = s <= value;
+      {STARS.map((star) => {
+        const filled = star <= value;
 
-        // Для read-only режима используем span вместо button
         if (isReadOnly) {
           return (
             <span
               className="star-btn star-btn--static"
-              key={s}
-              aria-label={`Оценка ${s}`}
+              key={star}
+              aria-label={`Rating ${star}`}
             >
               {filled ? "★" : "☆"}
             </span>
           );
         }
 
-        // Для интерактивного режима используем button
         return (
           <button
             className="star-btn"
-            key={s}
+            key={star}
             type="button"
-            onClick={() => onChange?.(s)}
-            aria-label={`Оценка ${s}`}
+            onClick={() => onChange(star)}
+            aria-label={`Rating ${star}`}
           >
             {filled ? "★" : "☆"}
           </button>
@@ -49,4 +40,6 @@ export default function RatingStars({
       <span className="star-count">{value.toFixed(1).replace(".0", "")}/5</span>
     </Tag>
   );
-}
+};
+
+export default RatingStars;

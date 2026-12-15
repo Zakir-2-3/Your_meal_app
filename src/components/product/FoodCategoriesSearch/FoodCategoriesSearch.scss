@@ -55,6 +55,11 @@
   }
 }
 
+.food-categories__search-input:read-only {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 @media (max-width: 900px) {
   .food-categories__search--active {
     width: 160px;

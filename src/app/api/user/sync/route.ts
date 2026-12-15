@@ -16,7 +16,6 @@ export async function POST(req: NextRequest) {
       .from("users")
       .select("id, favorites, ratings, email, avatar")
       .eq("email", email)
-      .limit(1)
       .maybeSingle();
 
     if (findErr) {
@@ -27,9 +26,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Если нет строки, то создаём новую с пустыми данными
     if (!userRow) {
-      console.log("Creating new user record for sync");
       const { error: insertErr } = await supabase.from("users").insert({
         email,
         favorites: [],
@@ -52,17 +49,14 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Если есть строка, то возвращаем то, что в базе (канон)
-    const responseData = {
+    return NextResponse.json({
       favorites: Array.isArray(userRow.favorites) ? userRow.favorites : [],
       ratings:
         userRow.ratings && typeof userRow.ratings === "object"
           ? userRow.ratings
           : {},
       avatar: userRow.avatar || DEFAULT_AVATAR,
-    };
-
-    return NextResponse.json(responseData);
+    });
   } catch (e) {
     console.error("Sync route error:", e);
     return NextResponse.json(

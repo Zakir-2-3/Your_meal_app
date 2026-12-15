@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-
-import { LottieIcon } from "@/components/ui/LottieIcon";
+import type { MouseEvent } from "react";
 
 import { useTranslate } from "@/hooks/app/useTranslate";
+
+import { LottieIcon } from "@/components/ui/LottieIcon";
 
 import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
 
 import { DEFAULT_PROMOS } from "@/constants/user/defaults";
 
-import { PromoCodeListDropdownProps } from "@/types/user/promo";
+import type { PromoCodeListDropdownProps } from "@/types/user/promo";
 
 import saleAnimation from "@/assets/animations/sale_animation.json";
 
@@ -26,11 +27,16 @@ const PromoCodeListDropdown = ({
   const [removingCode, setRemovingCode] = useState<string | null>(null);
 
   const { t } = useTranslate();
+  const { newPromoCodeTitle } = t.user;
+  const { removePromoCodeFromListAriaLabel } = t.buttons;
+  const userTranslations = t.user as Record<string, string>;
+
+  const hasAvailablePromos = availablePromoCodes.length > 0;
 
   const handleRemove = (code: string) => setRemovingCode(code);
 
+  // Удаляем промокод из списка только после завершения CSS-анимации скрытия
   const onTransitionEnd = (code: string) => {
-    // После завершения анимации удаляем код из списка
     onDeletePromo(code);
     setRemovingCode(null);
   };
@@ -41,15 +47,15 @@ const PromoCodeListDropdown = ({
         type="button"
         className="personal-account__promo-toggle"
         onClick={onToggle}
-        disabled={availablePromoCodes.length === 0}
-        aria-disabled={availablePromoCodes.length === 0}
+        disabled={!hasAvailablePromos}
+        aria-disabled={!hasAvailablePromos}
       >
         <LottieIcon
           animationData={saleAnimation}
           trigger="always"
           loop
           size={34}
-          enabled={availablePromoCodes.length > 0}
+          enabled={hasAvailablePromos}
         />
       </button>
 
@@ -62,13 +68,13 @@ const PromoCodeListDropdown = ({
           visibility: isOpen ? "visible" : "hidden",
         }}
       >
-        {availablePromoCodes.map((code: string) => {
+        {availablePromoCodes.map((code) => {
           const isDefault = DEFAULT_PROMOS.includes(code);
           const isRemoving = removingCode === code;
 
           const title = isDefault
-            ? (t.user as any)[code] || t.user.newPromoCodeTitle
-            : t.user.newPromoCodeTitle;
+            ? userTranslations[code] || newPromoCodeTitle
+            : newPromoCodeTitle;
 
           return (
             <li
@@ -95,14 +101,14 @@ const PromoCodeListDropdown = ({
               {!isDefault && (
                 <CloseButton
                   className="personal-account__promo-remove"
-                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                  onClick={(e: MouseEvent<HTMLButtonElement>) => {
                     e.stopPropagation();
                     handleRemove(code);
                   }}
                   width={14}
                   height={14}
-                  ariaLabel={t.buttons.removePromoCodeFromListAriaLabel}
-                  title={t.buttons.removePromoCodeFromListAriaLabel}
+                  ariaLabel={removePromoCodeFromListAriaLabel}
+                  title={removePromoCodeFromListAriaLabel}
                 />
               )}
             </li>

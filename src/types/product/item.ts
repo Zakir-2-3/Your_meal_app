@@ -2,6 +2,7 @@ export interface Item {
   id: number;
   instanceId?: string;
   image: string;
+  image_blur?: string | null;
   name_ru: string;
   name_en: string;
   price_rub: number;

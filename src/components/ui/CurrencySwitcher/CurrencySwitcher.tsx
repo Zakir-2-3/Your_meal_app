@@ -1,36 +1,48 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
-import { AppDispatch, RootState } from "@/store/store";
 import { setCurrency } from "@/store/slices/currencySlice";
+import type { AppDispatch, RootState } from "@/store/store";
+
+import type { CurrencyCode } from "@/types/components/common/currency";
 
 import "./CurrencySwitcher.scss";
 
+const CURRENCY_LABELS: Record<CurrencyCode, string> = {
+  rub: "RUB ₽",
+  usd: "USD $",
+};
+
 const CurrencySwitcher = () => {
-  const dispatch = useDispatch<AppDispatch>();
+  const switcherRef = useRef<HTMLDivElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
 
+  const dispatch = useDispatch<AppDispatch>();
   const currency = useSelector((state: RootState) => state.currency.currency);
 
-  const switcherRef = useRef<HTMLDivElement>(null);
+  const nextCurrency: CurrencyCode = currency === "rub" ? "usd" : "rub";
 
-  const handleCurrencyChange = (newCurrency: "rub" | "usd") => {
+  const toggleList = () => {
+    setIsOpen((prev) => !prev);
+  };
+
+  const handleCurrencyChange = (
+    e: ReactMouseEvent<HTMLButtonElement>,
+    newCurrency: CurrencyCode,
+  ) => {
+    e.stopPropagation();
     dispatch(setCurrency(newCurrency));
     setIsOpen(false);
   };
 
-  const getCurrencyName = (curr: "rub" | "usd") => {
-    return curr === "rub" ? "RUB" : "USD";
-  };
-
-  const toggleList = () => {
-    setIsOpen(!isOpen);
-  };
-
+  // Закрываем выпадающий список при клике вне переключателя
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleClickOutside = (event: MouseEvent) => {
       if (
         switcherRef.current &&
@@ -44,7 +56,7 @@ const CurrencySwitcher = () => {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, []);
+  }, [isOpen]);
 
   return (
     <div
@@ -53,7 +65,7 @@ const CurrencySwitcher = () => {
       onClick={toggleList}
     >
       <div className="currency-switcher__current">
-        {getCurrencyName(currency)} {currency === "rub" ? "₽" : "$"}
+        {CURRENCY_LABELS[currency]}
       </div>
 
       <div
@@ -67,13 +79,11 @@ const CurrencySwitcher = () => {
       {isOpen && (
         <div className="currency-switcher__dropdown">
           <button
+            type="button"
             className="currency-switcher__option"
-            onClick={() =>
-              handleCurrencyChange(currency === "rub" ? "usd" : "rub")
-            }
+            onClick={(e) => handleCurrencyChange(e, nextCurrency)}
           >
-            {getCurrencyName(currency === "rub" ? "usd" : "rub")}{" "}
-            {currency === "rub" ? "$" : "₽"}
+            {CURRENCY_LABELS[nextCurrency]}
           </button>
         </div>
       )}

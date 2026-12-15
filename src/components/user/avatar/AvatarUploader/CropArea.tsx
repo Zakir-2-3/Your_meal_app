@@ -1,12 +1,18 @@
-import { useState, useEffect } from "react";
+"use client";
+
+import { useEffect, useState } from "react";
 
 import Cropper from "react-easy-crop";
 
 import { useTranslate } from "@/hooks/app/useTranslate";
 
-import { CropAreaProps } from "@/types/components/user/crop-area";
+import type { CropAreaProps } from "@/types/components/user/crop-area";
 
-export default function CropArea({
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3;
+const ZOOM_STEP = 0.1;
+
+const CropArea = ({
   imageSrc,
   crop,
   zoom,
@@ -17,18 +23,11 @@ export default function CropArea({
   onChangeImage,
   onZoomAdjust,
   isUploading = false,
-}: CropAreaProps) {
+}: CropAreaProps) => {
   const [localZoom, setLocalZoom] = useState(zoom);
 
   const { t } = useTranslate();
   const { save, changeTr } = t.buttons;
-
-  // Сброс кропа и зума при смене изображения
-  useEffect(() => {
-    onCropChange({ x: 0, y: 0 });
-    onZoomChange(1);
-    setLocalZoom(1);
-  }, [imageSrc, onCropChange, onZoomChange]);
 
   const handleZoomChange = (value: number) => {
     setLocalZoom(value);
@@ -36,17 +35,20 @@ export default function CropArea({
   };
 
   const handleZoomButton = (delta: number) => {
-    const newZoom = localZoom + delta;
-    const clampedZoom = Math.min(3, Math.max(1, newZoom));
-
-    // обновляем и локальный стейт, и родительский проп
+    const clampedZoom = Math.min(
+      MAX_ZOOM,
+      Math.max(MIN_ZOOM, localZoom + delta),
+    );
     handleZoomChange(clampedZoom);
-
-    // Если родитель делает что-то еще в onZoomAdjust, оставляем его
-    if (onZoomAdjust) {
-      onZoomAdjust(clampedZoom);
-    }
+    onZoomAdjust?.(clampedZoom);
   };
+
+  // Сбрасываем позицию кропа и масштаб при выборе нового изображения
+  useEffect(() => {
+    onCropChange({ x: 0, y: 0 });
+    onZoomChange(MIN_ZOOM);
+    setLocalZoom(MIN_ZOOM);
+  }, [imageSrc, onCropChange, onZoomChange]);
 
   return (
     <>
@@ -60,7 +62,6 @@ export default function CropArea({
           onCropChange={onCropChange}
           onZoomChange={handleZoomChange}
           onCropComplete={onCropComplete}
-          onTouchRequest={() => false}
         />
       </div>
 
@@ -71,7 +72,7 @@ export default function CropArea({
             onPointerDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              handleZoomButton(-0.1);
+              handleZoomButton(-ZOOM_STEP);
             }}
             className="controls__zoom-button"
           >
@@ -79,9 +80,9 @@ export default function CropArea({
           </button>
           <input
             type="range"
-            min={1}
-            max={3}
-            step={0.1}
+            min={MIN_ZOOM}
+            max={MAX_ZOOM}
+            step={ZOOM_STEP}
             value={localZoom}
             onChange={(e) => handleZoomChange(Number(e.target.value))}
             className="controls__zoom-slider"
@@ -91,7 +92,7 @@ export default function CropArea({
             onPointerDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              handleZoomButton(0.1);
+              handleZoomButton(ZOOM_STEP);
             }}
             className="controls__zoom-button"
           >
@@ -114,10 +115,12 @@ export default function CropArea({
             onClick={onSave}
             disabled={isUploading}
           >
-            {isUploading ? "Загрузка..." : save}
+            {save}
           </button>
         </div>
       </div>
     </>
   );
-}
+};
+
+export default CropArea;

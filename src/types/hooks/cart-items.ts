@@ -26,3 +26,12 @@ export interface UseCartItemsReturn {
   discountedTotalWithTips: number;
   tipsAmount: number;
 }
+
+export interface CartProductDetails {
+  price_rub: number;
+  price_usd: number;
+  name_ru: string;
+  name_en: string;
+  image: string;
+  size: string;
+}

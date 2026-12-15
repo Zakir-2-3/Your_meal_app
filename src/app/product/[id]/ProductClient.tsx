@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/store/store";
@@ -15,33 +15,28 @@ import ProductDescription from "@/components/product/ProductDescription/ProductD
 import ProductImageGallery from "@/components/product/ProductImageGallery/ProductImageGallery";
 import ProductNutritionTable from "@/components/product/ProductNutritionTable/ProductNutritionTable";
 
-import { usePriceFormatter } from "@/hooks/cart/usePriceFormatter";
 import { useTranslate } from "@/hooks/app/useTranslate";
+import { usePriceFormatter } from "@/hooks/cart/usePriceFormatter";
 
 import { getDiscountedPrice } from "@/utils/cart/getDiscountedPrice";
 
-import { ProductWithOriginal } from "@/types/product/product-with-original";
+import { ProductClientProps } from "@/types/components/product/product-client";
 
 import "./page.scss";
-
-type Props = {
-  initialProduct: ProductWithOriginal;
-  instanceId: string;
-};
 
 export default function ProductClient({
   initialProduct: product,
   instanceId,
-}: Props) {
+}: ProductClientProps) {
   const dispatch = useDispatch<AppDispatch>();
+  const { t, lang } = useTranslate();
+  const { getConvertedPrice } = usePriceFormatter();
 
   const meta = useSelector((state: RootState) => state.productMeta);
   const { items } = useSelector((state: RootState) => state.cart);
   const activatedPromos = useSelector(
     (state: RootState) => state.promo.activated,
   );
-
-  const { t, lang } = useTranslate();
 
   const {
     imageDescription,
@@ -63,26 +58,47 @@ export default function ProductClient({
   const { addToCart, removeFromCart, addToCartShort, removeFromCartShort } =
     t.buttons;
 
-  const { getConvertedPrice } = usePriceFormatter();
-
   const isFav = meta.favorites.includes(instanceId);
   const ratingValue = meta.ratings[instanceId] ?? 0;
 
   const cartItem = items.find((item) => item.instanceId === instanceId);
-  const isAdded = cartItem && (cartItem.count ?? 0) > 0;
   const count = cartItem?.count ?? 0;
+  const isAdded = count > 0;
+
+  const { discount } = getDiscountedPrice(activatedPromos, product.price_rub);
+  const prices = getConvertedPrice(
+    {
+      price_rub: product.price_rub,
+      price_usd: product.price_usd,
+    },
+    discount,
+  );
+
+  // Задаём базовый рейтинг от 3 до 5 при первом открытии товара, если оценки ещё нет
+  useEffect(() => {
+    if (meta.ratings[instanceId] == null) {
+      const newRating = Math.floor(Math.random() * 3) + 3;
+      dispatch(setRating({ id: instanceId, value: newRating }));
+    }
+  }, [instanceId, meta.ratings, dispatch]);
 
   const handleToggleFavorite = useCallback(() => {
     dispatch(toggleFavorite(instanceId));
   }, [dispatch, instanceId]);
 
+  const productCartPayload = {
+    id: String(product.originalId),
+    instanceId,
+    name_ru: product.name_ru,
+    name_en: product.name_en,
+    price_rub: product.price_rub,
+    price_usd: product.price_usd,
+    image: product.image,
+    size: product.size,
+  };
+
   const onClickPlus = () => {
-    dispatch(
-      addItem({
-        id: String(product.originalId),
-        instanceId: instanceId,
-      }),
-    );
+    dispatch(addItem(productCartPayload));
   };
 
   const onClickMinus = () => {
@@ -93,28 +109,15 @@ export default function ProductClient({
     if (isAdded) {
       dispatch(removeItem(instanceId));
     } else {
-      dispatch(
-        addItem({
-          id: String(product.originalId),
-          instanceId,
-        }),
-      );
+      dispatch(addItem(productCartPayload));
     }
   };
 
-  const { discount } = getDiscountedPrice(activatedPromos, product.price_rub);
-
-  const prices = getConvertedPrice(
-    {
-      price_rub: product.price_rub,
-      price_usd: product.price_usd,
-    },
-    discount,
-  );
-
   return (
     <>
-      <NavButtons />
+      <NavButtons
+        customTitle={lang === "ru" ? product.name_ru : product.name_en}
+      />
       <div className="content-wrapper">
         <div className="product-section__img">
           <figure>
@@ -132,10 +135,7 @@ export default function ProductClient({
               alt={product.name_ru}
             />
             <FavoriteButton isFav={isFav} onToggle={handleToggleFavorite} />
-            <figcaption>
-              {lang === "ru" ? product.name_ru : product.name_en}
-              {imageDescription}
-            </figcaption>
+            <figcaption>{imageDescription}</figcaption>
           </figure>
         </div>
 
@@ -154,7 +154,7 @@ export default function ProductClient({
 
           <ProductActions
             count={count}
-            isAdded={!!isAdded}
+            isAdded={isAdded}
             instanceId={instanceId}
             onClickPlus={onClickPlus}
             onClickMinus={onClickMinus}

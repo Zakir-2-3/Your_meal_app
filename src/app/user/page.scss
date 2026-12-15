@@ -17,6 +17,7 @@
   grid-column: span 2;
   margin: 15px 0 0;
   font-size: 36px;
+  font-weight: 500;
 }
 .personal-account__left {
   display: flex;
@@ -410,7 +411,7 @@
   flex-direction: column;
   gap: 16px 0;
   & > .personal-account__input--edit:first-child {
-    padding-right: 24px;
+    padding-right: 26px;
   }
 }
 
@@ -607,7 +608,6 @@
   .modal-content {
     max-height: 400px;
     margin: 30px;
-    padding-bottom: 20px;
   }
   .modal-close {
     top: 8px;

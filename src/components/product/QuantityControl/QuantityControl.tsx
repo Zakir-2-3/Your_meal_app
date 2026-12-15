@@ -1,23 +1,25 @@
 "use client";
 
-import { FC } from "react";
-
 import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
 
-import { QuantityControlProps } from "@/types/components/common/quantity-control";
+import type { RootState } from "@/store/store";
+
+import type { QuantityControlProps } from "@/types/components/common/quantity-control";
 
 import "./QuantityControl.scss";
 
-const QuantityControl: FC<QuantityControlProps> = ({
+const MAX_CART_ITEMS = 99;
+
+const QuantityControl = ({
   count,
   onClickPlus,
   onClickMinus,
-}) => {
+}: QuantityControlProps) => {
   const totalCount = useSelector((state: RootState) =>
-    state.cart.items.reduce((sum, i) => sum + (i.count ?? 0), 0),
+    state.cart.items.reduce((sum, item) => sum + (item.count ?? 0), 0),
   );
-  const isMaxReached = totalCount >= 99;
+
+  const isMaxReached = totalCount >= MAX_CART_ITEMS;
 
   return (
     <div
@@ -27,9 +29,14 @@ const QuantityControl: FC<QuantityControlProps> = ({
         opacity: count === 0 ? 0.5 : 1,
       }}
     >
-      <button onClick={onClickMinus}>-</button>
-      <span style={{ color: count === 99 ? "red" : "inherit" }}>{count}</span>
+      <button type="button" onClick={onClickMinus}>
+        -
+      </button>
+      <span style={{ color: count === MAX_CART_ITEMS ? "red" : "inherit" }}>
+        {count}
+      </span>
       <button
+        type="button"
         onClick={onClickPlus}
         disabled={isMaxReached}
         className={isMaxReached ? "quantity-control__btn--disabled" : ""}

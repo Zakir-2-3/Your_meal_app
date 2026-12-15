@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-
 import bcrypt from "bcryptjs";
 
-import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
 import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
 import { checkPasswordMatch } from "@/lib/user/checkPasswordMatch";
+import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
 
 export async function POST(req: Request) {
   try {
@@ -37,7 +36,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "CODE_EXPIRED" }, { status: 400 });
     }
 
-    // Проверка, новый пароль не совпадает с текущим
     const isSame = await checkPasswordMatch(email, newPassword);
     if (isSame) {
       return NextResponse.json(
@@ -46,10 +44,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // Хешируем пароль
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-    // Обновляем пароль
     const { error: updateError } = await supabaseAdmin
       .from("users")
       .update({ password: hashedPassword })
@@ -63,7 +59,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // Удаляем VerificationCode
     const { error: deleteError } = await supabaseAdmin
       .from("VerificationCode")
       .delete()

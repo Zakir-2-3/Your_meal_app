@@ -1,3 +1,4 @@
+import { CurrencyCode } from "../components/common/currency";
 import { Item } from "../product/item";
 
 export type OrderEmailParams = {
@@ -12,5 +13,5 @@ export type OrderEmailParams = {
   savedMoney: number;
   activated?: string[];
   lang?: "ru" | "en";
-  currency?: "rub" | "usd";
+  currency?: CurrencyCode;
 };

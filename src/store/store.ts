@@ -1,38 +1,46 @@
-import storage from "redux-persist/lib/storage";
-
-import { useSelector, useDispatch, TypedUseSelectorHook } from "react-redux";
+import { useSelector } from "react-redux";
+import type { TypedUseSelectorHook } from "react-redux";
+import { combineReducers, configureStore } from "@reduxjs/toolkit";
+import type { ThunkAction, UnknownAction } from "@reduxjs/toolkit";
 import {
-  combineReducers,
-  configureStore,
-  ThunkAction,
-  UnknownAction,
-} from "@reduxjs/toolkit";
-import {
-  persistReducer,
-  persistStore,
+  createTransform,
   FLUSH,
-  REHYDRATE,
   PAUSE,
   PERSIST,
+  persistReducer,
+  persistStore,
   PURGE,
   REGISTER,
-  createTransform,
+  REHYDRATE,
 } from "redux-persist";
+import storage from "redux-persist/lib/storage";
+
+import { autoSaveMiddleware } from "@/middleware/autoSaveMiddleware";
 
 import cartReducer from "./slices/cartSlice";
 import tipsReducer from "./slices/tipsSlice";
 import userReducer from "./slices/userSlice";
 import promoReducer from "./slices/promoSlice";
-import languageReducer from "./slices/languageSlice";
-import currencyReducer from "./slices/currencySlice";
 import categoryReducer from "./slices/categorySlice";
+import currencyReducer from "./slices/currencySlice";
+import languageReducer from "./slices/languageSlice";
 import productMetaReducer from "./slices/productMetaSlice";
 
-import { autoSaveMiddleware } from "../middleware/autoSaveMiddleware";
+type UserSliceState = ReturnType<typeof userReducer>;
 
-// Сбрасываем isUserDataLoaded при восстановлении, чтобы избежать мерцания
-const userTransform = createTransform(
-  (inboundState: any, key) => {
+const rootReducer = combineReducers({
+  cart: cartReducer,
+  tips: tipsReducer,
+  user: userReducer,
+  promo: promoReducer,
+  category: categoryReducer,
+  productMeta: productMetaReducer,
+  language: languageReducer,
+  currency: currencyReducer,
+});
+
+const userTransform = createTransform<UserSliceState, UserSliceState>(
+  (inboundState, key) => {
     if (key === "user") {
       return {
         ...inboundState,
@@ -46,17 +54,6 @@ const userTransform = createTransform(
   (outboundState) => outboundState,
   { whitelist: ["user"] },
 );
-
-const rootReducer = combineReducers({
-  cart: cartReducer,
-  tips: tipsReducer,
-  user: userReducer,
-  promo: promoReducer,
-  category: categoryReducer,
-  productMeta: productMetaReducer,
-  language: languageReducer,
-  currency: currencyReducer,
-});
 
 const persistConfig = {
   key: "root",
@@ -89,7 +86,7 @@ export const store = configureStore({
 export const persistor = persistStore(store);
 
 export type RootState = ReturnType<typeof rootReducer>;
-
+export type AppDispatch = typeof store.dispatch;
 export type AppThunk<ReturnType = void> = ThunkAction<
   ReturnType,
   RootState,
@@ -97,9 +94,6 @@ export type AppThunk<ReturnType = void> = ThunkAction<
   UnknownAction
 >;
 
-export type AppDispatch = typeof store.dispatch;
-
-export const useAppDispatch = () => useDispatch<AppDispatch>();
 export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
 
 declare module "redux" {

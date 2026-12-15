@@ -1,20 +1,18 @@
 import { NextResponse } from "next/server";
-
 import bcrypt from "bcryptjs";
 
-import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
 import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
+import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
+
+const STALE_CODES_TTL_MS = 2 * 60 * 60 * 1000; // 2 часа
 
 export async function POST(req: Request) {
   try {
-    // Удаляем старых пользователей (старше 1 месяца) и аватарки
     await cleanupOldUsers();
-
-    // Удаляем временные данные из VerificationCode, если им >2 часов
     await supabaseAdmin
       .from("VerificationCode")
       .delete()
-      .lt("createdAt", new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString());
+      .lt("createdAt", new Date(Date.now() - STALE_CODES_TTL_MS).toISOString());
 
     const { email, password } = await req.json();
 
@@ -26,7 +24,7 @@ export async function POST(req: Request) {
       .from("users")
       .select("id, email, password, name")
       .eq("email", email)
-      .single();
+      .maybeSingle();
 
     if (error || !user || !user.password) {
       return NextResponse.json({ code: "email_not_found" }, { status: 401 });
@@ -37,7 +35,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ code: "invalid_password" }, { status: 401 });
     }
 
-    // Удаляем recovery-код, если пользователь вспомнил пароль и вошёл
+    // Очищаем неиспользованный код восстановления, если пользователь вспомнил пароль и вошёл
     await supabaseAdmin
       .from("VerificationCode")
       .delete()

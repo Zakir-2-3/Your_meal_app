@@ -1,186 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
-
-import { useForm } from "react-hook-form";
-
-import { useDispatch, useSelector } from "react-redux";
-import { RootState, AppDispatch } from "@/store/store";
-
-import { useTranslate } from "@/hooks/app/useTranslate";
-import { useUserAvatar } from "@/hooks/user/avatar/useUserAvatar";
-import { useProfileForm } from "@/hooks/user/profile/useProfileForm";
-
-import { signOut } from "@/utils/auth/signOut";
-import { deleteAccount } from "@/utils/auth/deleteAccount";
-import { createUserValidationRules } from "@/utils/user/validationUserPage";
-
-import NotFoundPage from "@/app/not-found";
+import AvatarSection from "@/components/user/avatar/AvatarSection/AvatarSection";
+import BalanceSection from "@/components/user/balance/BalanceSection";
+import ActionButtons from "@/components/user/actions/ActionButtons";
+import NavButtons from "@/components/layout/NavButtons/NavButtons";
 import ProfileForm from "@/components/user/profile/ProfileForm";
 import PromoSection from "@/components/user/promo/PromoSection";
-import NavButtons from "@/components/layout/NavButtons/NavButtons";
-import ActionButtons from "@/components/user/actions/ActionButtons";
-import BalanceSection from "@/components/user/balance/BalanceSection";
-import AvatarSection from "@/components/user/avatar/AvatarSection/AvatarSection";
+import NotFoundPage from "@/app/not-found";
 
 import LoadingSpinner from "@/UI/loaders/LoadingSpinner";
+
+import { useUserPageLogic } from "@/hooks/user/profile/useUserPageLogic";
 
 import "./page.scss";
 
 export default function UserPage() {
-  const [editMode, setEditMode] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showAvatarUploader, setShowAvatarUploader] = useState(false);
+  const { state, actions, form, avatar, t } = useUserPageLogic();
 
-  const { data: session } = useSession();
-  const isGoogleUser = session?.user?.image?.includes("googleusercontent");
-
-  const dispatch = useDispatch<AppDispatch>();
-  const { name, email, balance, avatarUrl, isAuth } = useSelector(
-    (state: RootState) => state.user,
-  );
-  const currency = useSelector((state: RootState) => state.currency.currency);
-  const isUserDataLoaded = useSelector(
-    (state: RootState) => state.user.isUserDataLoaded,
-  );
-
-  const { t, lang } = useTranslate();
-
-  const {
-    title,
-    nameLabel,
-    emailLabel,
-    passwordLabel,
-    balanceLabel,
-    promoCodeLabel,
-    repeatPasswordPlaceholder,
-    enterPromoCodePlaceholder,
-    promoCodeMax,
-    promoCodeMin,
-    namePlaceholder,
-    maxActivatedMessage,
-    nameSameErrorTr,
-    passwordSameErrorTr,
-  } = t.user;
-
-  const { newPasswordUserLabel } = t.user;
-
-  const {
-    signOutAccountTr,
-    deleteAccountTr,
-    changeTr,
-    deleteTr,
-    topUp,
-    withdraw,
-    closeTr,
-    editTr,
-    save,
-    uploadAvatar,
-    topUpAlert,
-    withdrawFundsAlert,
-  } = t.buttons;
-
-  const {
-    avatarDeleted,
-    avatarDeleteFailed,
-    nameUpdateFailed,
-    passwordChangeFailed,
-    dataUpdatedSuccess,
-    dataValidationError,
-    signOutError,
-    signOutSuccess,
-    accountDeleteFailed,
-    accountDeleted,
-    accountDeleteError,
-  } = t.toastTr;
-
-  const { deleteAccountAlert, signOutAlert } = t.buttons;
-
-  const userValidationRules = createUserValidationRules(t.formErrors);
-
-  const {
-    register,
-    handleSubmit,
-    watch,
-    formState: { errors, isValid, isDirty, dirtyFields },
-    reset,
-    trigger,
-    setValue,
-  } = useForm({
-    mode: "onChange",
-    defaultValues: {
-      name,
-      email: email || "",
-      newPassword: "",
-      repeatPassword: "",
-    },
-  });
-
-  const {
-    nameSameError,
-    passwordSameError,
-    lastCheckedName,
-    lastCheckedPassword,
-    isChecking,
-    handleProfileSubmit,
-  } = useProfileForm({
-    email,
-    name,
-    dispatch,
-    watch,
-    trigger,
-    reset,
-    translations: {
-      nameUpdateFailed,
-      passwordChangeFailed,
-      dataUpdatedSuccess,
-      dataValidationError,
-      nameSameErrorTr,
-      passwordSameErrorTr,
-      passwordSameAsCurrentError: t.toastTr.passwordSameAsCurrent,
-    },
-  });
-
-  const { shouldAnimateAvatar, handleDeleteAvatar } = useUserAvatar({
-    email,
-    avatarUrl,
-    dispatch,
-    translations: {
-      avatarDeleted,
-      avatarDeleteFailed,
-    },
-  });
-
-  const handleSignOut = () => {
-    if (!window.confirm(signOutAlert)) return;
-    signOut(
-      dispatch,
-      {
-        signOutError,
-        signOutSuccess,
-      },
-      (url: string) => window.location.replace(url),
-    );
-  };
-
-  const handleDeleteAccount = async () => {
-    if (!email) return;
-
-    await deleteAccount(dispatch, email, {
-      accountDeleteFailed,
-      accountDeleted,
-      accountDeleteError,
-      deleteAccountAlert,
-    });
-  };
-
-  // Отключаем режим редактирования для Google-пользователей
-  useEffect(() => {
-    if (isGoogleUser) setEditMode(false);
-  }, [isGoogleUser]);
-
-  if (!isAuth) {
+  if (!state.isAuth) {
     return <NotFoundPage />;
   }
 
@@ -188,125 +25,106 @@ export default function UserPage() {
     <>
       <section className="personal-account">
         <div className="container">
-          <h1 className="personal-account__title">{title}</h1>
+          <h1 className="personal-account__title">{t.user.title}</h1>
           <NavButtons />
 
           <AvatarSection
-            avatarUrl={avatarUrl}
-            shouldAnimateAvatar={shouldAnimateAvatar}
-            showAvatarUploader={showAvatarUploader}
-            onShowUploader={() => setShowAvatarUploader(true)}
-            onDeleteAvatar={handleDeleteAvatar}
-            onCloseUploader={() => setShowAvatarUploader(false)}
+            avatarUrl={state.avatarUrl}
+            shouldAnimateAvatar={avatar.shouldAnimateAvatar}
+            showAvatarUploader={state.showAvatarUploader}
+            onShowUploader={() => actions.setShowAvatarUploader(true)}
+            onDeleteAvatar={avatar.handleDeleteAvatar}
+            onCloseUploader={() => actions.setShowAvatarUploader(false)}
             translations={{
-              uploadAvatar,
-              changeTr,
-              deleteTr,
+              uploadAvatar: t.buttons.uploadAvatar,
+              changeTr: t.buttons.changeTr,
+              deleteTr: t.buttons.deleteTr,
             }}
           />
 
           <div className="personal-account__right">
             <ProfileForm
-              name={name}
-              email={email || ""}
-              isGoogleUser={!!isGoogleUser}
-              isAuth={isAuth}
-              lang={lang}
-              editMode={editMode}
-              showPassword={showPassword}
-              nameSameError={nameSameError}
-              passwordSameError={passwordSameError}
-              isChecking={isChecking}
-              lastCheckedName={lastCheckedName}
-              lastCheckedPassword={lastCheckedPassword}
-              onSubmit={(data) => handleProfileSubmit(data, dirtyFields)}
-              onToggleEditMode={() => {
-                if (editMode) {
-                  reset({
-                    name,
-                    email: email || "",
-                    newPassword: "",
-                    repeatPassword: "",
-                  });
-                } else {
-                  reset({
-                    name,
-                    email: email || "",
-                    newPassword: "",
-                    repeatPassword: "",
-                  });
-                }
-                setEditMode(!editMode);
-              }}
-              onToggleShowPassword={() => setShowPassword(!showPassword)}
-              onResetForm={() => {
-                reset({
-                  name,
-                  email: email || "",
-                  newPassword: "",
-                  repeatPassword: "",
-                });
-              }}
-              validationRules={userValidationRules}
-              register={register}
-              handleSubmit={handleSubmit}
-              errors={errors}
-              watch={watch}
-              trigger={trigger}
-              setValue={setValue}
-              isValid={isValid}
-              isDirty={isDirty}
-              dirtyFields={dirtyFields}
+              name={state.name}
+              email={state.email || ""}
+              isGoogleUser={state.isGoogleUser}
+              isAuth={state.isAuth}
+              lang={state.lang}
+              editMode={state.editMode}
+              showPassword={state.showPassword}
+              nameSameError={form.nameSameError}
+              passwordSameError={form.passwordSameError}
+              isChecking={form.isChecking}
+              lastCheckedName={form.lastCheckedName}
+              lastCheckedPassword={form.lastCheckedPassword}
+              onSubmit={(data) =>
+                form.handleProfileSubmit(data, form.formState.dirtyFields)
+              }
+              onToggleEditMode={actions.handleToggleEditMode}
+              onToggleShowPassword={() =>
+                actions.setShowPassword(!state.showPassword)
+              }
+              onResetForm={actions.handleResetForm}
+              validationRules={form.validationRules}
+              register={form.register}
+              handleSubmit={form.handleSubmit}
+              errors={form.formState.errors}
+              watch={form.watch}
+              trigger={form.trigger}
+              setValue={form.setValue}
+              isValid={form.formState.isValid}
+              isDirty={form.formState.isDirty}
+              dirtyFields={form.formState.dirtyFields}
               translations={{
-                nameLabel,
-                emailLabel,
-                passwordLabel,
-                newPasswordUserLabel: newPasswordUserLabel || "",
-                repeatPasswordPlaceholder,
-                namePlaceholder,
-                save,
-                editTr,
-                closeTr,
-                passwordUnavailableHint: isGoogleUser
+                nameLabel: t.user.nameLabel,
+                emailLabel: t.user.emailLabel,
+                passwordLabel: t.user.passwordLabel,
+                newPasswordUserLabel: t.user.newPasswordUserLabel || "",
+                repeatPasswordPlaceholder: t.user.repeatPasswordPlaceholder,
+                namePlaceholder: t.user.namePlaceholder,
+                save: t.buttons.save,
+                editTr: t.buttons.editTr,
+                closeTr: t.buttons.closeTr,
+                passwordUnavailableHint: state.isGoogleUser
                   ? t.user.passwordUnavailableHint
                   : "",
               }}
             />
 
             <BalanceSection
-              balance={balance}
-              currency={currency}
-              onTopUp={() => alert(topUpAlert)}
-              onWithdraw={() => alert(withdrawFundsAlert)}
+              balance={state.balance}
+              currency={state.currency}
+              onTopUp={() => alert(t.buttons.topUpAlert)}
+              onWithdraw={() => alert(t.buttons.withdrawFundsAlert)}
               translations={{
-                balanceLabel,
-                topUp,
-                withdraw,
+                balanceLabel: t.user.balanceLabel,
+                topUp: t.buttons.topUp,
+                withdraw: t.buttons.withdraw,
               }}
             />
 
             <PromoSection
               translations={{
-                promoCodeLabel,
-                enterPromoCodePlaceholder,
-                promoCodeMax,
-                promoCodeMin,
-                maxActivatedMessage,
+                promoCodeLabel: t.user.promoCodeLabel,
+                enterPromoCodePlaceholder: t.user.enterPromoCodePlaceholder,
+                promoCodeMax: t.user.promoCodeMax,
+                promoCodeMin: t.user.promoCodeMin,
+                maxActivatedMessage: t.user.maxActivatedMessage,
               }}
             />
 
             <ActionButtons
-              onSignOut={handleSignOut}
-              onDeleteAccount={handleDeleteAccount}
+              onSignOut={actions.handleSignOut}
+              onDeleteAccount={actions.handleDeleteAccount}
               translations={{
-                signOutAccountTr,
-                deleteAccountTr,
+                signOutAccountTr: t.buttons.signOutAccountTr,
+                deleteAccountTr: t.buttons.deleteAccountTr,
               }}
             />
           </div>
         </div>
       </section>
-      {!isUserDataLoaded && (
+
+      {!state.isUserDataLoaded && (
         <>
           <div className="overlay-loading" />
           <div className="overlay-spinner">

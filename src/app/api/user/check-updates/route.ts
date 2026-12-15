@@ -1,28 +1,34 @@
 import { NextResponse } from "next/server";
 
-import { supabase } from "@/lib/supabase/supabaseClient";
+import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
 import { checkPasswordMatch } from "@/lib/user/checkPasswordMatch";
 
 export async function POST(req: Request) {
   try {
     const { email, newName, newPassword } = await req.json();
 
-    const { data: user, error } = await supabase
+    if (!email) {
+      return NextResponse.json({ message: "Email required" }, { status: 400 });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const { data: user, error } = await supabaseAdmin
       .from("users")
       .select("name")
-      .eq("email", email)
-      .single();
+      .eq("email", normalizedEmail)
+      .maybeSingle();
 
     if (error || !user) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });
     }
 
-    const nameSame = newName ? newName === user.name : false;
+    const nameSame = newName ? newName.trim() === user.name : false;
 
     let passwordSame = false;
     if (newPassword) {
       try {
-        passwordSame = await checkPasswordMatch(email, newPassword);
+        passwordSame = await checkPasswordMatch(normalizedEmail, newPassword);
       } catch {
         return NextResponse.json(
           { message: "Error checking password" },

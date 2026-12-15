@@ -4,6 +4,7 @@
   display: flex;
   flex-flow: column nowrap;
   justify-content: flex-start;
+  position: relative;
   width: 300px;
   min-height: 430px;
   max-height: 500px;
@@ -57,13 +58,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 21px;
-    font-weight: 600;
+    font-weight: 500;
   }
   &-price {
     display: flex;
     align-items: baseline;
     font-size: 20px;
-    font-weight: 500;
+    font-weight: 400;
     & .discounted-price {
       font-size: 21px;
       margin: 0 12px;
@@ -134,18 +135,18 @@
       border-radius: 6px;
       transition: all 0.2s ease-in;
       &--active {
-        background-color: #f86310;
+        background-color: #ff7020;
       }
       &:hover {
         color: #fff;
         background-color: #ffab08;
       }
       &:active {
-        background-color: #f86310;
+        background-color: #ff7020;
       }
     }
     &-btn--delete {
-      background-color: #f86310;
+      background-color: #ff7020;
       color: #fff;
     }
   }
@@ -324,7 +325,7 @@
       }
       &--delete:hover {
         color: #fff;
-        background-color: #f86310;
+        background-color: #ff7020;
       }
     }
   }

@@ -1,12 +1,10 @@
-import React from "react";
-
 import { CloseButtonProps } from "@/types/components/common/close-button";
 
 import closeButtonIcon from "@/assets/icons/close-button.svg?url";
 
 import "./CloseButton.scss";
 
-const CloseButton: React.FC<CloseButtonProps> = ({
+const CloseButton = ({
   onClick,
   onMouseEnter,
   onMouseLeave,
@@ -16,9 +14,10 @@ const CloseButton: React.FC<CloseButtonProps> = ({
   height = 20,
   width = 20,
   children,
-}) => {
+}: CloseButtonProps) => {
   return (
     <button
+      type="button"
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}

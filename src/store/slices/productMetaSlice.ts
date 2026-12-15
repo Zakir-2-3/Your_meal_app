@@ -1,7 +1,10 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-import { ProductMetaState } from "@/types/store/product-meta-slice";
 import { SortBy, SortDir } from "@/types/product/sort";
+import { ProductMetaState } from "@/types/store/product-meta-slice";
+
+const clampRating = (value: number) =>
+  Math.max(1, Math.min(5, Math.round(value)));
 
 const initialState: ProductMetaState = {
   ratings: {},
@@ -18,13 +21,11 @@ const productMetaSlice = createSlice({
       state.sort = action.payload;
     },
     setRating(state, action: PayloadAction<{ id: string; value: number }>) {
-      const v = Math.max(1, Math.min(5, Math.round(action.payload.value)));
-      state.ratings[action.payload.id] = v;
+      state.ratings[action.payload.id] = clampRating(action.payload.value);
     },
     setManyRatings(state, action: PayloadAction<Record<string, number>>) {
-      for (const [k, v] of Object.entries(action.payload)) {
-        const vv = Math.max(1, Math.min(5, Math.round(v)));
-        state.ratings[k] = vv;
+      for (const [id, value] of Object.entries(action.payload)) {
+        state.ratings[id] = clampRating(value);
       }
     },
     toggleFavorite(state, action: PayloadAction<string>) {
@@ -41,9 +42,6 @@ const productMetaSlice = createSlice({
       if (action.payload.sort) state.sort = action.payload.sort;
       state.metaSynced = true;
     },
-    resetMeta(state) {
-      state.metaSynced = false;
-    },
     setMetaSynced(state, action: PayloadAction<boolean>) {
       state.metaSynced = action.payload;
     },
@@ -56,7 +54,6 @@ export const {
   setManyRatings,
   toggleFavorite,
   hydrateMeta,
-  resetMeta,
   setMetaSynced,
 } = productMetaSlice.actions;
 

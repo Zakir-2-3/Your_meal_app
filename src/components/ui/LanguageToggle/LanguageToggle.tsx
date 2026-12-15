@@ -1,9 +1,8 @@
 "use client";
 
-import React from "react";
-
 import { useDispatch, useSelector } from "react-redux";
-import { RootState, AppDispatch } from "@/store/store";
+
+import type { AppDispatch, RootState } from "@/store/store";
 import { toggleLanguage } from "@/store/slices/languageSlice";
 
 import { STORAGE_LANG } from "@/constants/app/storageKeys";
@@ -21,7 +20,7 @@ const LanguageToggle = () => {
   };
 
   return (
-    <div className="lang-toggle" onClick={handleToggle}>
+    <button type="button" className="lang-toggle" onClick={handleToggle}>
       <div className="lang-toggle__text lang-toggle__text--ru">RU</div>
       <div className="lang-toggle__text lang-toggle__text--en">EN</div>
       <div
@@ -31,7 +30,7 @@ const LanguageToggle = () => {
       >
         {current === "ru" ? "RU" : "EN"}
       </div>
-    </div>
+    </button>
   );
 };
 

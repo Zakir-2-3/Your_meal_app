@@ -1,19 +1,20 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-
-import { useTranslate } from "@/hooks/app/useTranslate";
+import { useEffect, useRef, useState } from "react";
 
 import { SORT_OPTIONS } from "@/constants/user/sortOptions";
 
-import { SortBarProps, SortBy } from "@/types/components/ui/sort-bar";
+import { useTranslate } from "@/hooks/app/useTranslate";
+
+import type { SortBarProps } from "@/types/components/ui/sort-bar";
+import type { SortBy } from "@/types/product/sort";
 
 import "./SortBar.scss";
 
-export default function SortBar({ by, dir, onChange }: SortBarProps) {
-  const [isOpen, setIsOpen] = useState(false);
-
+const SortBar = ({ by, dir, onChange }: SortBarProps) => {
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const [isOpen, setIsOpen] = useState(false);
 
   const { t } = useTranslate();
 
@@ -36,9 +37,11 @@ export default function SortBar({ by, dir, onChange }: SortBarProps) {
     favorites: favoritesSort,
   };
 
-  // Закрытие по клику вне
+  // Закрываем выпадающее меню при клике за его пределами
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
+    if (!isOpen) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
       if (
         dropdownRef.current &&
         !dropdownRef.current.contains(e.target as Node)
@@ -46,9 +49,10 @@ export default function SortBar({ by, dir, onChange }: SortBarProps) {
         setIsOpen(false);
       }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isOpen]);
 
   return (
     <div className="sort-bar">
@@ -56,8 +60,9 @@ export default function SortBar({ by, dir, onChange }: SortBarProps) {
 
       <div className="sort-bar__dropdown" ref={dropdownRef}>
         <button
+          type="button"
           className="sort-bar__toggle"
-          onClick={() => setIsOpen((p) => !p)}
+          onClick={() => setIsOpen((prev) => !prev)}
         >
           {labelMap[by]}
           <span
@@ -90,8 +95,8 @@ export default function SortBar({ by, dir, onChange }: SortBarProps) {
       </div>
 
       <div className="sort-bar__dir">
-        {/* Кнопка "По возрастанию" – стрелка вверх */}
         <button
+          type="button"
           onClick={() => canUseDir && onChange({ by, dir: "asc" })}
           disabled={!canUseDir}
           className={`sort-bar__dir-btn ${
@@ -102,8 +107,8 @@ export default function SortBar({ by, dir, onChange }: SortBarProps) {
         >
           ⇑
         </button>
-        {/* Кнопка "По убыванию" – стрелка вниз */}
         <button
+          type="button"
           onClick={() => canUseDir && onChange({ by, dir: "desc" })}
           disabled={!canUseDir}
           className={`sort-bar__dir-btn ${
@@ -117,4 +122,6 @@ export default function SortBar({ by, dir, onChange }: SortBarProps) {
       </div>
     </div>
   );
-}
+};
+
+export default SortBar;

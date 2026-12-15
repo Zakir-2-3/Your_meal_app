@@ -1,7 +1,11 @@
+import type { CurrencyCode } from "@/types/components/common/currency";
+
 export interface EnrichedCartItem {
   id: string;
   instanceId: string;
   name: string;
+  name_ru?: string;
+  name_en?: string;
   image: string;
   size: number;
   count: number;
@@ -20,9 +24,10 @@ export interface CartPageCheckProps {
   baseTotalWithVat: number;
   selectedTipPercentage: number;
   discountedTotalWithTips: number;
-  currency: "rub" | "usd";
+  currency: CurrencyCode;
   onTipChange: (tip: number) => void;
   isLoading: boolean;
+  isLocked?: boolean;
 }
 
 export interface CartPageItemProps {
@@ -31,6 +36,7 @@ export interface CartPageItemProps {
   hasDiscount: boolean;
   isProductNavigating?: boolean;
   onNavigate?: () => void;
+  isLocked?: boolean;
 }
 
 export interface CartSidebarItemProps {

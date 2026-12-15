@@ -1,7 +1,6 @@
 import { useState } from "react";
-
-import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
+import { useForm } from "react-hook-form";
 
 import { useDispatch } from "react-redux";
 import { AppDispatch } from "@/store/store";
@@ -12,14 +11,20 @@ import {
   setName,
 } from "@/store/slices/userSlice";
 
-import { createValidationRules } from "@/utils/auth/validationRules";
-
 import { useResendTimer } from "@/hooks/app/useResendTimer";
 import { useTranslate } from "@/hooks/app/useTranslate";
 
+import { createValidationRules } from "@/utils/auth/validationRules";
+
 import {
-  ForgotFormData,
+  forgotPasswordRequest,
+  resetPasswordRequest,
+  signInRequest,
+} from "@/lib/api/authApi";
+
+import {
   CodeStepData,
+  ForgotFormData,
   UseForgotPasswordProps,
   UseForgotPasswordReturn,
 } from "@/types/components/auth/forgot-password-form";
@@ -28,31 +33,23 @@ export const useForgotPassword = ({
   onCompleteReset,
   loadUserData,
 }: UseForgotPasswordProps): UseForgotPasswordReturn => {
+  const dispatch = useDispatch<AppDispatch>();
+  const { t, lang } = useTranslate();
+  const { canResend, startTimer, formatTime } = useResendTimer(10, false);
+
   const [step, setStep] = useState<"email" | "code">("email");
   const [attempts, setAttempts] = useState(0);
   const [emailInput, setEmailInput] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const { t, lang } = useTranslate();
-  const dispatch = useDispatch<AppDispatch>();
-
-  const { canResend, startTimer, formatTime } = useResendTimer(10, false);
+  const emailForm = useForm<ForgotFormData>({ mode: "onChange" });
+  const codeForm = useForm<CodeStepData>({ mode: "onChange" });
 
   const validationRules = createValidationRules(t.formErrors);
 
-  const emailForm = useForm<ForgotFormData>({ mode: "onChange" });
-
-  const codeForm = useForm<CodeStepData>({ mode: "onChange" });
-
-  // Логика отправки email
   const handleSubmitEmail = async (data: ForgotFormData) => {
     try {
-      const res = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.email, lang }),
-      });
-
+      const res = await forgotPasswordRequest(data.email, lang);
       const result = await res.json();
 
       if (res.status === 429) {
@@ -93,20 +90,15 @@ export const useForgotPassword = ({
       setEmailInput(data.email);
       setStep("code");
 
+      // После второй отправки кода ставим таймер на 2 часа (7200 сек)
       const nextAttempts = attempts + 1;
       setAttempts(nextAttempts);
-
-      if (nextAttempts >= 2) {
-        startTimer(7200);
-      } else {
-        startTimer(10);
-      }
+      startTimer(nextAttempts >= 2 ? 7200 : 10);
     } catch {
       toast.error(t.toastTr.errorSendingCode);
     }
   };
 
-  // Логика отправки кода и смены пароля
   const handleSubmitCode = async (data: CodeStepData) => {
     if (data.newPassword !== data.repeatPassword) {
       toast.error(t.toastTr.passwordsNotMatch);
@@ -114,33 +106,18 @@ export const useForgotPassword = ({
     }
 
     try {
-      // Смена пароля
-      const res = await fetch("/api/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: emailInput,
-          code: data.code,
-          newPassword: data.newPassword,
-        }),
-      });
-
+      const res = await resetPasswordRequest(
+        emailInput,
+        data.code,
+        data.newPassword,
+      );
       const result = await res.json();
 
       if (!res.ok) {
         if (result.message === "INVALID_CODE") {
           toast.error(t.toastTr.invalidCode);
-        } else if (result.message === "CODE_EXPIRED") {
-          toast.error(t.toastTr.codeExpired);
-        } else if (result.message === "PASSWORD_SAME_AS_CURRENT") {
-          toast.error(t.toastTr.passwordSameAsCurrent);
-        } else {
-          toast.error(result.message || t.toastTr.invalidCode);
+          return;
         }
-        return;
-      }
-
-      if (!res.ok) {
         if (result.message === "CODE_EXPIRED") {
           toast.error(t.toastTr.codeExpired);
           return;
@@ -153,15 +130,8 @@ export const useForgotPassword = ({
         return;
       }
 
-      // Автоматический вход
-      const signInRes = await fetch("/api/auth/sign-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: emailInput,
-          password: data.newPassword,
-        }),
-      });
+      // Автоматически авторизуем пользователя после успешного сброса пароля
+      const signInRes = await signInRequest(emailInput, data.newPassword);
 
       if (!signInRes.ok) {
         toast.error(t.toastTr.passwordChangedButNoSignIn);
@@ -172,7 +142,6 @@ export const useForgotPassword = ({
       dispatch(setAuthStatus(true));
       dispatch(setEmail(user.email));
       dispatch(setName(user.name));
-      localStorage.removeItem("hasLoggedOut");
       await loadUserData(user.email);
 
       toast.success(t.toastTr.signInSuccess);
@@ -183,15 +152,9 @@ export const useForgotPassword = ({
     }
   };
 
-  // Логика повторной отправки кода
   const handleResendCode = async () => {
     try {
-      const res = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: emailInput, lang }),
-      });
-
+      const res = await forgotPasswordRequest(emailInput, lang);
       const result = await res.json();
 
       if (!res.ok) {
@@ -199,9 +162,7 @@ export const useForgotPassword = ({
         return;
       }
 
-      // Очищаем поле кода
       codeForm.setValue("code", "", { shouldValidate: false });
-
       const nextAttempts = attempts + 1;
       setAttempts(nextAttempts);
 

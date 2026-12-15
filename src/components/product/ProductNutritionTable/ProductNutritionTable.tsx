@@ -1,65 +1,86 @@
-"use client";
+import type {
+  NutritionValue,
+  ProductNutritionProps,
+} from "@/types/product/product-nutrition";
 
-import { ProductNutritionProps } from "@/types/product/product-nutrition";
+// Проверяем отсутствие значения или нулевую пищевую ценность
+const isZero = (val: NutritionValue) => {
+  if (val === null || val === undefined || val === "") return true;
+  return Number(val) === 0 || Number.isNaN(Number(val));
+};
+
+const displayValue = (val: NutritionValue) => (isZero(val) ? "~" : val);
 
 const ProductNutritionTable = ({
   product,
   size,
   translations,
 }: ProductNutritionProps) => {
+  const { energy, calories, proteins, fats, carbohydrates } = product;
+  const {
+    weightVolume,
+    grams,
+    nutritionalValue,
+    units,
+    energy: energyLabel,
+    kj,
+    calories: caloriesLabel,
+    kcal,
+    proteins: proteinsLabel,
+    fats: fatsLabel,
+    carbohydrates: carbohydratesLabel,
+  } = translations;
+
   return (
     <>
       <div className="product-section__info-size">
         <p>
-          {translations.weightVolume}{" "}
-          <span>
-            {size}
-            {translations.grams}
-          </span>
+          {weightVolume}{" "}
+          <span>{isZero(size) ? `~${grams}` : `${size}${grams}`}</span>
         </p>
       </div>
       <div className="product-section__info-nutritional-values">
         <table>
           <thead>
             <tr>
-              <th>{translations.nutritionalValue}</th>
-              <th>{translations.units}</th>
+              <th>{nutritionalValue}</th>
+              <th>{units}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>{translations.energy}</td>
+              <td>{energyLabel}</td>
               <td>
-                <span>{product.energy}</span>
-                {translations.kj}
+                <span>{displayValue(energy)}</span>
+                {kj}
               </td>
             </tr>
             <tr>
-              <td>{translations.calories}</td>
+              <td>{caloriesLabel}</td>
               <td>
-                <span>{product.calories}</span>
-                {translations.kcal}
+                <span>{displayValue(calories)}</span>
+                {kcal}
               </td>
             </tr>
             <tr>
-              <td>{translations.proteins}</td>
+              <td>{proteinsLabel}</td>
               <td>
-                <span>{product.proteins}</span>
-                {translations.grams}
+                <span>{displayValue(proteins)}</span>
+                {grams}
               </td>
             </tr>
             <tr>
-              <td>{translations.fats}</td>
+              <td>{fatsLabel}</td>
               <td>
-                <span>{product.fats}</span>
-                {translations.grams}
+                <span>{displayValue(fats)}</span>
+                {grams}
               </td>
             </tr>
             <tr>
-              <td>{translations.carbohydrates}</td>
+              <td>{carbohydratesLabel}</td>
               <td>
-                <span>{product.carbohydrates}</span>
-                {translations.grams}
+                <span>{displayValue(carbohydrates)}</span>
+                {grams}
               </td>
             </tr>
           </tbody>

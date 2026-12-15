@@ -10,6 +10,7 @@ export interface UseProductLoaderReturn {
   loadProducts: (
     categoryKey?: CategoryKey,
     searchValue?: string,
+    favoriteIds?: string[],
   ) => Promise<void>;
   resetProducts: () => void;
   updateBaseDisplayedItems: (updater: (prev: Item[]) => Item[]) => void;

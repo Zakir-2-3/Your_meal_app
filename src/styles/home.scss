@@ -8,7 +8,7 @@
     "header header"
     "left right";
   gap: 30px;
-  margin-bottom: 60px;
+  margin-bottom: 30px;
 }
 
 .food-categories {
@@ -32,17 +32,20 @@
   justify-content: flex-start;
   grid-area: right;
   min-height: 400px;
+  scroll-margin-top: 150px;
   &__title {
     margin-bottom: 15px;
     font-size: 36px;
-    font-weight: 600;
+    font-weight: 500;
     @include mixins.page-title;
   }
   &__wrapper {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-flow: row wrap;
     gap: 30px;
-    margin-bottom: 60px;
+    margin-bottom: 30px;
   }
   &__empty {
     display: flex;
@@ -57,46 +60,58 @@
       font-size: 64px;
     }
   }
-  &__load-more {
-    display: block;
-    margin: 0 auto 0;
-    height: 40px;
-    width: 300px;
-    color: #fff;
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 1;
-    @include mixins.btn-box-shadow-hover;
-
-    opacity: 0;
-    transform: translateY(10px);
-    animation: fadeInUp 0.5s ease forwards;
-
-    &--nudge {
-      animation:
-        nudge-shake 220ms ease,
-        nudge-flash 320ms ease;
-      opacity: 1;
-      transform: translateY(0);
-    }
-    &:hover {
-      font-weight: 600;
-      box-shadow: 0px 4px 0px 0px #e0621c;
-      transform: translate(0px, -5px);
-    }
-  }
 }
 
 .food-card-animated-wrapper {
-  opacity: 0;
-  animation: fadeInUp 0.4s ease forwards;
-  transform: translateY(20px);
+  opacity: 1;
+}
+
+.food-card-animated-wrapper--mount {
+  animation: fadeInUp 400ms ease both;
+}
+
+.food-card-animated-wrapper--exiting {
+  animation: fadeOut 100ms ease both;
+}
+
+.food-card-animated-wrapper--entering {
+  animation: fadeInOnly 250ms ease both;
+}
+
+.food-card-just-added {
+  animation: fadeInUp 0.4s ease both;
+}
+
+.food-card-just-added-fast {
+  animation: fadeInUp 0.35s ease both;
 }
 
 @keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes fadeInOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -136,16 +151,16 @@
   }
 }
 
-.food-card-just-added {
-  opacity: 0;
-  transform: translateY(20px);
-  animation: fadeInUp 0.4s ease forwards;
-}
-
-.food-card-just-added-fast {
-  opacity: 0;
-  transform: translateY(20px);
-  animation: fadeInUp 0.35s ease forwards;
+@media (prefers-reduced-motion: reduce) {
+  .food-card-animated-wrapper--mount,
+  .food-card-animated-wrapper--exiting,
+  .food-card-animated-wrapper--entering,
+  .food-card-just-added,
+  .food-card-just-added-fast {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 @media (max-width: 1000px) {
@@ -191,9 +206,6 @@
     & .sort-bar {
       margin: 0px 0 40px;
     }
-    &__load-more {
-      width: 268px;
-    }
   }
 }
 
@@ -204,12 +216,6 @@
   .food-section {
     &__title {
       margin-bottom: 10px;
-    }
-    &__load-more {
-      width: 218px;
-      line-height: 1;
-      height: 36px;
-      font-size: 17px;
     }
     &__empty {
       margin: 55px auto 0;
@@ -233,11 +239,6 @@
     }
     & .sort-bar {
       margin: 0 0 30px;
-    }
-    &__load-more {
-      width: 176px;
-      font-size: 14px;
-      height: 32px;
     }
     &__empty {
       margin: 70px auto 0;
@@ -281,12 +282,6 @@
         font-size: 45px;
       }
     }
-    &__load-more {
-      height: 28px;
-      font-size: 12px;
-      width: 140px;
-      border-radius: 6px;
-    }
   }
 }
 
@@ -298,13 +293,5 @@
         font-size: 40px;
       }
     }
-  }
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .food-section__load-more:hover {
-    box-shadow: none;
-    transform: none;
-    font-weight: inherit;
   }
 }

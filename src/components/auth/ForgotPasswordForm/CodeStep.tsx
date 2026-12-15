@@ -1,6 +1,5 @@
-import { FC, useEffect, useState } from "react";
-
 import { useTranslate } from "@/hooks/app/useTranslate";
+import { useCodeStepLogic } from "@/hooks/auth/useCodeStepLogic";
 
 import CodeInput from "@/components/auth/CodeInput/CodeInput";
 
@@ -8,7 +7,7 @@ import TogglePasswordButton from "@/UI/inputs/TogglePasswordButton";
 
 import { CodeStepProps } from "@/types/components/auth/forgot-password-form";
 
-const CodeStep: FC<CodeStepProps> = ({
+const CodeStep = ({
   form,
   onSubmit,
   onBack,
@@ -19,50 +18,22 @@ const CodeStep: FC<CodeStepProps> = ({
   formatTime,
   showPassword,
   setShowPassword,
-}) => {
+}: CodeStepProps) => {
   const { t, lang } = useTranslate();
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
-    handleSubmit,
     formState: { errors },
     watch,
-    trigger,
     setValue,
   } = form;
 
-  useEffect(() => {
-    const subscription = watch((_, { name }) => {
-      if (name === "newPassword") {
-        trigger("repeatPassword");
-      }
+  const { isSubmitting, handleFormSubmit, handleRepeatClick } =
+    useCodeStepLogic({
+      form,
+      onSubmit,
+      onResendCode,
     });
-    return () => subscription.unsubscribe();
-  }, [watch, trigger]);
-
-  const handleFormSubmit = async (
-    e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
-  ) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-    setIsSubmitting(true);
-    try {
-      await handleSubmit(onSubmit)(e);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleRepeatClick = async () => {
-    if (isSubmitting) return;
-    setIsSubmitting(true);
-    try {
-      await onResendCode();
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   return (
     <form
@@ -135,6 +106,7 @@ const CodeStep: FC<CodeStepProps> = ({
           onToggle={() => setShowPassword(!showPassword)}
         />
       </div>
+
       {errors.newPassword && (
         <p
           className={`registration-form__forgot-error registration-form__forgot-error--code2 ${
@@ -155,6 +127,7 @@ const CodeStep: FC<CodeStepProps> = ({
         })}
         disabled={isSubmitting}
       />
+
       {errors.repeatPassword && (
         <p className="registration-form__forgot-error registration-form__forgot-error--code3">
           {errors.repeatPassword.message}

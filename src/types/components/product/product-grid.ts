@@ -1,4 +1,5 @@
 import { UIItem } from "@/types/utils/insert-sorted";
+import type { PaginationPhase } from "@/types/components/home/pagination-phase";
 
 export interface ProductGridProps {
   items: UIItem[];
@@ -10,4 +11,21 @@ export interface ProductGridProps {
   favoritesCount?: number;
   isProductNavigating?: boolean;
   onProductNavigate?: () => void;
+  paginationPhase: PaginationPhase;
+  onExitComplete?: () => void;
+  onEnterComplete?: () => void;
+}
+
+export interface AnimatedCardProps {
+  obj: UIItem;
+  idx: number;
+  totalItems: number;
+  phase: PaginationPhase;
+  sortBy: string;
+  allImagesReady: boolean;
+  onRemoveFromFavorites?: (instanceId: string) => void;
+  isProductNavigating?: boolean;
+  onProductNavigate?: () => void;
+  onExitComplete?: () => void;
+  onEnterComplete?: () => void;
 }

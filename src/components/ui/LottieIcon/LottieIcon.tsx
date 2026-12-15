@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import Lottie, { LottieRefCurrentProps } from "lottie-react";
+import Lottie from "lottie-react";
+import type { LottieRefCurrentProps } from "lottie-react";
 
-import { LottieIconProps } from "@/types/components/common/lottie-icon";
+import type { LottieIconProps } from "@/types/components/common/lottie-icon";
 
 const LottieIcon = ({
   animationData,
@@ -17,70 +18,28 @@ const LottieIcon = ({
   activeFav = false,
   enabled = true,
 }: LottieIconProps) => {
-  const [isActive, setIsActive] = useState<boolean>(activeFav);
-  const [hasMounted, setHasMounted] = useState(false);
-
   const lottieRef = useRef<LottieRefCurrentProps>(null);
-  const prevActiveFav = useRef(activeFav);
+  const prevActiveFavRef = useRef(activeFav);
+
+  const [isActive, setIsActive] = useState<boolean>(activeFav);
 
   const containerSize = hitBoxSize || size;
 
-  useEffect(() => {
+  // Устанавливаем корректный статичный кадр сразу после загрузки DOM-узла Lottie
+  const handleDOMLoaded = useCallback(() => {
     if (trigger !== "toggleClick" || !lottieRef.current) return;
 
-    if (!hasMounted) {
-      // Первичная инициализация без анимации
-      if (activeFav) {
-        const duration = lottieRef.current?.getDuration(true);
-        if (typeof duration === "number") {
-          lottieRef.current?.goToAndStop(duration, true);
-        }
-      } else {
-        lottieRef.current?.goToAndStop(0, true);
+    if (activeFav) {
+      const totalFrames = lottieRef.current.getDuration(true);
+      if (typeof totalFrames === "number" && totalFrames > 0) {
+        lottieRef.current.goToAndStop(Math.max(0, totalFrames - 1), true);
       }
-      setHasMounted(true);
-      prevActiveFav.current = activeFav;
-      return;
+      setIsActive(true);
+    } else {
+      lottieRef.current.goToAndStop(0, true);
+      setIsActive(false);
     }
-
-    // После инициализации реагируем только на реальное изменение
-    if (activeFav !== prevActiveFav.current) {
-      if (activeFav) {
-        lottieRef.current.stop();
-        lottieRef.current.play();
-        setIsActive(true);
-      } else {
-        lottieRef.current.stop();
-        lottieRef.current.goToAndStop(0, true);
-        setIsActive(false);
-      }
-      prevActiveFav.current = activeFav;
-    }
-  }, [activeFav, trigger, hasMounted]);
-
-  useEffect(() => {
-    if (!enabled) {
-      lottieRef.current?.pause();
-      lottieRef.current?.goToAndStop(0, true);
-      return;
-    }
-
-    if (trigger === "always") {
-      lottieRef.current?.play();
-      return;
-    }
-
-    if (trigger.includes("load")) {
-      lottieRef.current?.play();
-    }
-  }, [enabled, trigger]);
-
-  useEffect(() => {
-    if (trigger.includes("hover") && isHovered) {
-      lottieRef.current?.stop();
-      lottieRef.current?.play();
-    }
-  }, [isHovered, trigger]);
+  }, [activeFav, trigger]);
 
   const handleMouseEnter = () => {
     if (trigger.includes("hover") && !isHovered) {
@@ -102,6 +61,43 @@ const LottieIcon = ({
       onToggle?.();
     }
   };
+
+  // Реагируем на изменение статуса избранного после монтирования
+  useEffect(() => {
+    if (trigger !== "toggleClick" || !lottieRef.current) return;
+
+    if (activeFav !== prevActiveFavRef.current) {
+      if (activeFav) {
+        lottieRef.current.stop();
+        lottieRef.current.play();
+        setIsActive(true);
+      } else {
+        lottieRef.current.stop();
+        lottieRef.current.goToAndStop(0, true);
+        setIsActive(false);
+      }
+      prevActiveFavRef.current = activeFav;
+    }
+  }, [activeFav, trigger]);
+
+  useEffect(() => {
+    if (!enabled) {
+      lottieRef.current?.pause();
+      lottieRef.current?.goToAndStop(0, true);
+      return;
+    }
+
+    if (trigger === "always" || trigger.includes("load")) {
+      lottieRef.current?.play();
+    }
+  }, [enabled, trigger]);
+
+  useEffect(() => {
+    if (trigger.includes("hover") && isHovered) {
+      lottieRef.current?.stop();
+      lottieRef.current?.play();
+    }
+  }, [isHovered, trigger]);
 
   return (
     <div
@@ -128,6 +124,7 @@ const LottieIcon = ({
         animationData={animationData}
         loop={trigger === "always" || loop}
         autoplay={false}
+        onDOMLoaded={handleDOMLoaded}
       />
     </div>
   );

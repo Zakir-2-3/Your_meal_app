@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-
 import { signIn } from "next-auth/react";
 
 import { useDispatch, useSelector } from "react-redux";
@@ -15,18 +14,18 @@ import { GoogleSignInButtonProps } from "@/types/auth/registration";
 
 import "./GoogleSignInButton.scss";
 
+const CLOSE_ANIMATION_DELAY_MS = 300;
+
 const GoogleSignInButton = ({
   onClose,
   disabled = false,
 }: GoogleSignInButtonProps) => {
-  const [isLoading, setIsLoading] = useState(false);
+  const dispatch = useDispatch<AppDispatch>();
+  const { t } = useTranslate();
   const doCleanup = useCleanupOnAuth();
 
   const cart = useSelector((state: RootState) => state.cart.items);
-
-  const dispatch = useDispatch<AppDispatch>();
-
-  const { t } = useTranslate();
+  const [isLoading, setIsLoading] = useState(false);
 
   const isDisabled = isLoading || disabled;
 
@@ -45,9 +44,10 @@ const GoogleSignInButton = ({
       onClose?.();
       dispatch(setGoogleSignIn(true));
 
+      // Даём проиграться анимации закрытия модального окна перед редиректом в Google OAuth
       setTimeout(() => {
         signIn("google", { prompt: "select_account", callbackUrl: "/" });
-      }, 300);
+      }, CLOSE_ANIMATION_DELAY_MS);
     } catch (error) {
       console.error("Google Sign-In error:", error);
       sessionStorage.removeItem("googleAuthPending");
@@ -69,6 +69,7 @@ const GoogleSignInButton = ({
         viewBox="0 0 533.5 544.3"
         width="20"
         height="20"
+        aria-hidden="true"
       >
         <path
           fill="#4285f4"

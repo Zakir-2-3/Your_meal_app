@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { toast } from "react-toastify";
 
@@ -14,6 +14,7 @@ import { DEFAULT_AVATAR } from "@/constants/user/defaults";
 
 import {
   AvatarUploadTranslations,
+  CroppedAreaPixels,
   UseAvatarUploadProps,
 } from "@/types/hooks/avatar-upload";
 
@@ -24,7 +25,7 @@ export const useSupabaseUpload = ({ email, onClose }: UseAvatarUploadProps) => {
   const uploadAvatar = useCallback(
     async (
       imageSrc: string,
-      croppedAreaPixels: any,
+      croppedAreaPixels: CroppedAreaPixels,
       translations: AvatarUploadTranslations,
     ) => {
       if (isUploading) return;
@@ -42,7 +43,7 @@ export const useSupabaseUpload = ({ email, onClose }: UseAvatarUploadProps) => {
 
         onClose();
 
-        // 1. Удаляем все старые аватарки пользователя в Storage
+        // Очищаем старые файлы аватаров пользователя в Storage
         try {
           await fetch("/api/avatar/clear", {
             method: "POST",
@@ -53,14 +54,13 @@ export const useSupabaseUpload = ({ email, onClose }: UseAvatarUploadProps) => {
           console.warn("Failed to clear old avatars:", clearError);
         }
 
-        // 2. Создаем blob для мгновенного отображения
+        // Оптимистично показываем обрезанный blob до завершения загрузки в облако
         const croppedBlob = (await getCroppedImg(
           imageSrc,
           croppedAreaPixels,
           "blob",
         )) as Blob;
 
-        // Показываем blob сразу
         tempUrl = URL.createObjectURL(croppedBlob);
         dispatch(setAvatarUrl(tempUrl));
         toast.success(
@@ -71,7 +71,6 @@ export const useSupabaseUpload = ({ email, onClose }: UseAvatarUploadProps) => {
 
         const fileName = `${email}_${Date.now()}.jpg`;
 
-        // 3. Загружаем на Supabase
         const { error: uploadError } = await supabase.storage
           .from("avatars")
           .upload(fileName, croppedBlob, {
@@ -88,21 +87,17 @@ export const useSupabaseUpload = ({ email, onClose }: UseAvatarUploadProps) => {
           data: { publicUrl },
         } = supabase.storage.from("avatars").getPublicUrl(fileName);
 
-        // Заменяем blob на постоянный URL
         dispatch(setAvatarUrl(publicUrl));
 
-        // Очищаем blob
         if (tempUrl) {
           URL.revokeObjectURL(tempUrl);
           tempUrl = null;
         }
 
-        // Если по какой-то причине publicUrl остался blob-URL, не сохраняем его
         if (publicUrl.startsWith("blob:")) {
           throw new Error("Invalid avatar URL (blob)");
         }
 
-        // 4. Сохраняем в базу
         const state = store.getState();
         await fetch("/api/user/update", {
           method: "POST",
@@ -120,15 +115,14 @@ export const useSupabaseUpload = ({ email, onClose }: UseAvatarUploadProps) => {
             balance: state.user.balance,
           }),
         });
-      } catch (e) {
+      } catch {
         toast.error(translations.avatarSaveFailed);
 
-        // В случае ошибки возвращаем старую аватарку
+        // Откатываем аватар и освобождаем память от временного blob при сбое
         if (previousAvatarUrl) {
           dispatch(setAvatarUrl(previousAvatarUrl));
         }
 
-        // Очищаем blob, если он был создан
         if (tempUrl) {
           URL.revokeObjectURL(tempUrl);
         }

@@ -1,14 +1,14 @@
 "use client";
 
 import Image from "next/image";
-
 import { useDispatch } from "react-redux";
+
 import { AppDispatch } from "@/store/store";
 import { addItem, minusItem } from "@/store/slices/cartSlice";
 
-import QuantityControl from "@/components/product/QuantityControl/QuantityControl";
-
 import { usePriceFormatter } from "@/hooks/cart/usePriceFormatter";
+
+import QuantityControl from "@/components/product/QuantityControl/QuantityControl";
 
 import { CartSidebarItemProps } from "@/types/components/product/cart-page";
 
@@ -16,22 +16,31 @@ import "./CartSidebarItem.scss";
 
 const CartSidebarItem = ({ item, style }: CartSidebarItemProps) => {
   const dispatch = useDispatch<AppDispatch>();
-
   const { getConvertedPrice } = usePriceFormatter();
-
-  const discount = 0;
 
   const prices = getConvertedPrice(
     { price_rub: item.price_rub, price_usd: item.price_usd },
-    discount,
+    0,
   );
 
-  const iid = item.instanceId;
+  const handlePlus = () => {
+    dispatch(
+      addItem({
+        id: String(item.id),
+        instanceId: item.instanceId,
+        name_ru: item.name_ru,
+        name_en: item.name_en,
+        price_rub: item.price_rub,
+        price_usd: item.price_usd,
+        image: item.image,
+        size: item.size,
+      }),
+    );
+  };
 
-  const onClickPlus = () =>
-    dispatch(addItem({ id: String(item.id), instanceId: iid }));
-
-  const onClickMinus = () => dispatch(minusItem(iid));
+  const handleMinus = () => {
+    dispatch(minusItem(item.instanceId));
+  };
 
   return (
     <li className="cart-sidebar__item" style={style}>
@@ -56,10 +65,11 @@ const CartSidebarItem = ({ item, style }: CartSidebarItemProps) => {
           )}
         </div>
       </div>
+
       <QuantityControl
         count={item.count}
-        onClickPlus={onClickPlus}
-        onClickMinus={onClickMinus}
+        onClickPlus={handlePlus}
+        onClickMinus={handleMinus}
       />
     </li>
   );

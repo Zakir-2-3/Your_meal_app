@@ -9,10 +9,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Email required" }, { status: 400 });
     }
 
-    // Получаем список всех файлов
     const { data: files, error: listError } = await supabaseAdmin.storage
       .from("avatars")
-      .list();
+      .list("", { search: email });
 
     if (listError) {
       console.error("Avatar list error:", listError.message);
@@ -22,13 +21,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Фильтруем файлы, начинающиеся с email_
     const userFiles =
       files
         ?.filter((file) => file.name.startsWith(`${email}_`))
         .map((file) => file.name) || [];
 
-    // Удаляем все найденные файлы
     if (userFiles.length > 0) {
       const { error: removeError } = await supabaseAdmin.storage
         .from("avatars")

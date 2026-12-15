@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+
 import { toast } from "react-toastify";
 
 import { useTranslate } from "@/hooks/app/useTranslate";

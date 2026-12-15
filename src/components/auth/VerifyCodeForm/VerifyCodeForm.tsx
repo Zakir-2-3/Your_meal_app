@@ -1,11 +1,11 @@
-import { useCallback, useState } from "react";
+"use client";
 
-import { toast } from "react-toastify";
 import { useFormContext } from "react-hook-form";
 
-import CodeInput from "@/components/auth/CodeInput/CodeInput";
-
 import { useTranslate } from "@/hooks/app/useTranslate";
+import { useVerifyCodeForm } from "@/hooks/auth/useVerifyCodeForm";
+
+import CodeInput from "@/components/auth/CodeInput/CodeInput";
 
 import { Props } from "@/types/components/auth/verify-code-form";
 
@@ -22,109 +22,32 @@ export default function VerifyCodeForm({
   setAttempts,
 }: Props) {
   const { t, lang } = useTranslate();
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const { resendVia, resendCode, backBtn, confirmBtn } = t.regForm;
-  const { enterCode } = t.user;
-  const { codeResent, codeAlreadySent, tooManyAttemptsTryLater, resendError } =
-    t.toastTr;
-
   const {
     register: registerVerify,
-    handleSubmit,
     formState: { errors: verifyErrors },
-    setValue,
     watch,
   } = useFormContext();
 
-  const handleResendCode = async () => {
-    if (isSubmitting) return;
-    setIsSubmitting(true);
+  const { isSubmitting, handleResendCode, handleFormSubmit, handleCodeChange } =
+    useVerifyCodeForm({
+      email,
+      name,
+      password,
+      attempts,
+      startTimer,
+      setAttempts,
+      onSubmit,
+    });
 
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          name,
-          password,
-          isResend: true,
-          lang,
-        }),
-      });
-
-      const result = await res.json();
-
-      if (res.status === 208) {
-        toast.info(result.message || codeAlreadySent);
-        return;
-      }
-
-      if (res.status === 429) {
-        toast.error(result.error || tooManyAttemptsTryLater);
-        if (result.blockedUntil) {
-          const remaining = Math.ceil(
-            (new Date(result.blockedUntil).getTime() - Date.now()) / 1000,
-          );
-          startTimer(remaining);
-        }
-        return;
-      }
-
-      if (!res.ok) {
-        toast.error(result.error || resendError);
-        return;
-      }
-
-      const updatedAttempts = result.attempts ?? attempts + 1;
-      setAttempts(updatedAttempts);
-      setValue("code", "", { shouldValidate: false });
-
-      if (updatedAttempts >= 3) {
-        toast.success(result.message || codeResent);
-        startTimer(7200);
-        toast.error(tooManyAttemptsTryLater);
-      } else {
-        startTimer(10);
-        toast.success(result.message || codeResent);
-      }
-    } catch {
-      toast.error(resendError);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Оборачиваем onSubmit, чтобы заблокировать кнопку Подтвердить
-  const handleFormSubmit = async (
-    e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
-  ) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-    setIsSubmitting(true);
-    try {
-      await handleSubmit(onSubmit)(e);
-    } catch {
-      // ошибки уже обработаны в onSubmit
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleCodeChange = useCallback(
-    (val: string) => {
-      setValue("code", val, { shouldValidate: true });
-    },
-    [setValue],
-  );
+  const { resendVia, resendCode, backBtn, confirmBtn } = t.regForm;
+  const { enterCode } = t.user;
 
   return (
     <form className="registration-form__verify" onSubmit={handleFormSubmit}>
       <label className="registration-form__label" htmlFor="code">
         {enterCode}
       </label>
+
       <input
         type="hidden"
         {...registerVerify("code", {
@@ -135,17 +58,17 @@ export default function VerifyCodeForm({
           },
         })}
       />
+
       <CodeInput
         id="code"
         value={watch("code") || ""}
         onChange={handleCodeChange}
         disabled={isSubmitting}
       />
+
       {typeof verifyErrors.code?.message === "string" && (
         <p
-          className={`registration-form__input--error ${
-            lang === "en" ? "registration-form__input--error--en" : ""
-          }`}
+          className={`registration-form__input--error ${lang === "en" ? "registration-form__input--error--en" : ""}`}
         >
           {verifyErrors.code.message}
         </p>

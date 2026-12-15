@@ -1,5 +1,5 @@
-export type Currency = "rub" | "usd";
+import { CurrencyCode } from "../components/common/currency";
 
 export interface CurrencyState {
-  currency: Currency;
+  currency: CurrencyCode;
 }

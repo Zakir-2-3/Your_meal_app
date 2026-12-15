@@ -3,15 +3,15 @@
 import dynamic from "next/dynamic";
 
 import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
-
-import { Pagination } from "@/components/ui/Pagination/Pagination";
+import type { RootState } from "@/store/store";
 
 import { useTranslate } from "@/hooks/app/useTranslate";
 
-import { SortBarProps } from "@/types/components/ui/sort-bar";
-import { HomeContentProps } from "@/types/components/home/home-content";
-import { ProductGridProps } from "@/types/components/product/product-grid";
+import { Pagination } from "@/components/ui/Pagination/Pagination";
+
+import type { HomeContentProps } from "@/types/components/home/home-content";
+import type { ProductGridProps } from "@/types/components/product/product-grid";
+import type { SortBarProps } from "@/types/components/ui/sort-bar";
 
 const CartSidebar = dynamic(
   () => import("@/components/layout/Sidebar/CartSidebar/CartSidebar"),
@@ -45,9 +45,7 @@ const SortBar = dynamic<SortBarProps>(
   },
 );
 
-const ProductGrid = dynamic<
-  ProductGridProps & { onRemoveFromFavorites?: (instanceId: string) => void }
->(
+const ProductGrid = dynamic<ProductGridProps>(
   () =>
     import("@/components/product/ProductGrid/ProductGrid").then(
       (mod) => mod.ProductGrid,
@@ -77,31 +75,42 @@ export default function HomeContent({
   currentPage,
   totalPages,
   onPageChange,
+  sectionRef,
+  paginationPhase,
+  onExitComplete,
+  onEnterComplete,
 }: HomeContentProps) {
   const { t } = useTranslate();
-
-  const categoryTitle = (t.categories as Record<string, string>)[
-    useSelector((state: RootState) => state.category.activeKey)
-  ];
+  const activeCategoryKey = useSelector(
+    (state: RootState) => state.category.activeKey,
+  );
   const favoritesLength = useSelector(
     (state: RootState) => state.productMeta.favorites.length,
   );
+
+  const categoryTitle = (t.categories as Record<string, string>)[
+    activeCategoryKey
+  ];
+  const isSearchLoading = uiPhase === "loading" && searchValue.trim() !== "";
+  const isCategoriesLocked =
+    Boolean(searchValue.trim()) || sortBy === "favorites";
 
   return (
     <div className="container main-content-wrapper">
       <nav
         className={`food-categories ${isSearchOpen ? "food-categories--search-open" : ""}`}
       >
-        <FoodCategories />
+        <FoodCategories isSearching={isCategoriesLocked} />
         <FoodCategoriesSearch
           setSearchValue={setSearchValue}
           onSearchToggle={onSearchToggle}
+          isSearchLoading={isSearchLoading}
         />
       </nav>
 
       <CartSidebar />
 
-      <section className="food-section">
+      <section className="food-section" ref={sectionRef}>
         <h2 className="food-section__title">{categoryTitle}</h2>
         <SortBar by={sortBy} dir={sortDir} onChange={handleSortChange} />
         <ProductGrid
@@ -114,6 +123,9 @@ export default function HomeContent({
           favoritesCount={favoritesLength}
           isProductNavigating={isProductNavigating}
           onProductNavigate={onProductNavigate}
+          paginationPhase={paginationPhase}
+          onExitComplete={onExitComplete}
+          onEnterComplete={onEnterComplete}
         />
 
         {uiPhase === "ready" &&

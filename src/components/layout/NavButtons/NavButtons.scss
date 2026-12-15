@@ -46,3 +46,8 @@
   color: #555;
   @include mixins.product-name-hover;
 }
+
+.nav-category-text {
+  color: #999;
+  cursor: default;
+}

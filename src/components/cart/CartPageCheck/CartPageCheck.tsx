@@ -14,6 +14,10 @@ import { CartPageCheckProps } from "@/types/components/product/cart-page";
 
 import "./CartPageCheck.scss";
 
+const TIP_OPTIONS = [0.05, 0.1, 0.15];
+
+const roundUp = (num: number) => Math.round(num);
+
 const CartPageCheck = ({
   enrichedItems,
   savedDate,
@@ -26,12 +30,11 @@ const CartPageCheck = ({
   discountedTotalWithTips,
   onTipChange,
   isLoading,
+  isLocked,
 }: CartPageCheckProps) => {
-  const { t } = useTranslate();
-
-  const { getConvertedPrice } = usePriceFormatter();
-
   const dispatch = useDispatch();
+  const { t } = useTranslate();
+  const { getConvertedPrice } = usePriceFormatter();
 
   const {
     subtotal,
@@ -44,9 +47,6 @@ const CartPageCheck = ({
     checkReceipt,
   } = t.cart;
 
-  const roundUp = (num: number) => Math.round(num);
-
-  // Форматируем все суммы
   const rawTotalFormatted = getConvertedPrice({ price_rub: rawTotal });
   const savedMoneyFormatted = getConvertedPrice({ price_rub: savedMoney });
   const vatFormatted = getConvertedPrice({ price_rub: vat });
@@ -128,9 +128,9 @@ const CartPageCheck = ({
         </p>
       </div>
       <p className="total-price-thank">{thank}</p>
-      <div className="total-price-tips">
+      <div className={`total-price-tips ${isLocked ? "is-locked" : ""}`}>
         <p>{tipsTr}</p>
-        {[0.05, 0.1, 0.15].map((tip) => {
+        {TIP_OPTIONS.map((tip) => {
           const tipBase = rawTotal > 0 ? baseTotalWithVat : 0;
           const tipAmount = roundUp(tipBase * tip);
           const tipAmountFormatted = getConvertedPrice({
@@ -140,13 +140,14 @@ const CartPageCheck = ({
           return (
             <button
               key={tip}
+              type="button"
               className={`tip-option ${
                 selectedTipPercentage === tip ? "tip-option--active" : ""
               }`}
               onClick={() =>
                 onTipChange(selectedTipPercentage === tip ? 0 : tip)
               }
-              disabled={rawTotal === 0}
+              disabled={rawTotal === 0 || isLocked}
             >
               {tip * 100}% = +{tipAmountFormatted.formattedCurrent}
             </button>

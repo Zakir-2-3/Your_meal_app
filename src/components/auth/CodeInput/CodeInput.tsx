@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useEffect, ClipboardEvent, KeyboardEvent } from "react";
+import { ClipboardEvent, KeyboardEvent, memo, useEffect, useRef } from "react";
 
 import { CodeInputProps } from "@/types/components/auth/code-input";
 
@@ -15,20 +15,7 @@ const CodeInput = ({
   id,
 }: CodeInputProps) => {
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
-  const prevValueRef = useRef(value);
-
-  // Синхронизируем ячейки, только если внешний value действительно изменился
-  useEffect(() => {
-    if (value === prevValueRef.current) return;
-    prevValueRef.current = value;
-
-    const cleanValue = value.replace(/\D/g, "").slice(0, DIGITS);
-    inputsRef.current.forEach((input, idx) => {
-      if (input) {
-        input.value = cleanValue[idx] || "";
-      }
-    });
-  }, [value]);
+  const prevValueRef = useRef<string | null>(null);
 
   const focusInput = (index: number) => {
     inputsRef.current[index]?.focus();
@@ -41,7 +28,9 @@ const CodeInput = ({
   };
 
   const notifyChange = () => {
-    onChange(getDigits());
+    const nextValue = getDigits();
+    prevValueRef.current = nextValue;
+    onChange(nextValue);
   };
 
   const handleChange = (index: number) => {
@@ -51,28 +40,28 @@ const CodeInput = ({
     const val = input.value.replace(/\D/g, "").slice(-1);
     input.value = val;
 
-    if (val) {
-      if (index < DIGITS - 1) focusInput(index + 1);
+    if (val && index < DIGITS - 1) {
+      focusInput(index + 1);
     }
 
     notifyChange();
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>, index: number) => {
-    if (e.key === "Backspace") {
-      const input = inputsRef.current[index];
-      if (input && !input.value && index > 0) {
-        const prev = inputsRef.current[index - 1];
-        if (prev) {
-          prev.value = "";
-          focusInput(index - 1);
-          notifyChange();
-          e.preventDefault();
-        }
-      } else if (input && input.value) {
-        input.value = "";
+    if (e.key !== "Backspace") return;
+
+    const input = inputsRef.current[index];
+    if (input && !input.value && index > 0) {
+      const prev = inputsRef.current[index - 1];
+      if (prev) {
+        prev.value = "";
+        focusInput(index - 1);
         notifyChange();
+        e.preventDefault();
       }
+    } else if (input && input.value) {
+      input.value = "";
+      notifyChange();
     }
   };
 
@@ -82,16 +71,18 @@ const CodeInput = ({
       e.clipboardData?.getData("text")?.replace(/\D/g, "").slice(0, DIGITS) ||
       "";
     const chars = text.split("");
+
     inputsRef.current.forEach((input, idx) => {
       if (input) input.value = chars[idx] || "";
     });
+
     const lastFilled = Math.min(chars.length, DIGITS - 1);
     focusInput(lastFilled);
     notifyChange();
   };
 
   const handleFocus = (index: number) => {
-    // Ищем первый пустой инпут среди предыдущих
+    // Переводим фокус на первую незаполненную ячейку слева, чтобы цифры не вводились с пропусками
     for (let i = 0; i < index; i++) {
       const input = inputsRef.current[i];
       if (input && !input.value) {
@@ -101,6 +92,19 @@ const CodeInput = ({
     }
     inputsRef.current[index]?.select();
   };
+
+  // Синхронизируем DOM-ячейки при первом рендере и при внешнем сбросе/изменении value
+  useEffect(() => {
+    if (value === prevValueRef.current) return;
+    prevValueRef.current = value;
+
+    const cleanValue = value.replace(/\D/g, "").slice(0, DIGITS);
+    inputsRef.current.forEach((input, idx) => {
+      if (input) {
+        input.value = cleanValue[idx] || "";
+      }
+    });
+  }, [value]);
 
   return (
     <div className="code-input-wrapper" onPaste={handlePaste}>
@@ -128,4 +132,4 @@ const CodeInput = ({
   );
 };
 
-export default React.memo(CodeInput);
+export default memo(CodeInput);

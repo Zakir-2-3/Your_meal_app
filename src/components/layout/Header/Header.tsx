@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/store/store";
 import { activeRegForm } from "@/store/slices/userSlice";
 
-import LanguageToggle from "../../ui/LanguageToggle/LanguageToggle";
-import CurrencySwitcher from "../../ui/CurrencySwitcher/CurrencySwitcher";
-import UserDropdownMenu from "../../user/dropdown/UserDropdownMenu/UserDropdownMenu";
-import GeoLocationSelector from "../../user/geo/GeoLocationSelector/GeoLocationSelector";
+import { useProfileDropdown } from "@/hooks/layout/useProfileDropdown";
+import { useHeaderNavigation } from "@/hooks/layout/useHeaderNavigation";
+
+import LanguageToggle from "@/components/ui/LanguageToggle/LanguageToggle";
+import CurrencySwitcher from "@/components/ui/CurrencySwitcher/CurrencySwitcher";
+import UserDropdownMenu from "@/components/user/dropdown/UserDropdownMenu/UserDropdownMenu";
+import GeoLocationSelector from "@/components/user/geo/GeoLocationSelector/GeoLocationSelector";
 
 import { validRoutes } from "@/constants/user/validRoutes";
 
@@ -25,103 +26,39 @@ import profileSignOutIcon from "@/assets/icons/sign-out-profile-icon.svg?url";
 import "./Header.scss";
 
 const Header = () => {
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [isNavigating, setIsNavigating] = useState(false);
-
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const profileButtonRef = useRef<HTMLButtonElement>(null);
-
   const pathname = usePathname();
   const { status: sessionStatus } = useSession();
-
-  const { items } = useSelector((state: RootState) => state.cart);
-  const { isAuth } = useSelector((state: RootState) => state.user);
-  const isFormOpen = useSelector(
-    (state: RootState) => state.user.isRegFormOpen,
-  );
-  const isUserDataLoaded = useSelector(
-    (state: RootState) => state.user.isUserDataLoaded,
-  );
-
   const dispatch = useDispatch<AppDispatch>();
 
-  // Общее кол-во товаров в корзине
+  const { items } = useSelector((state: RootState) => state.cart);
+  const {
+    isAuth,
+    isRegFormOpen: isFormOpen,
+    isUserDataLoaded,
+  } = useSelector((state: RootState) => state.user);
+
+  const { isNavigating, handleCartClick, handleLogoClick } =
+    useHeaderNavigation();
+  const { showDropdown, setShowDropdown, dropdownRef, profileButtonRef } =
+    useProfileDropdown();
+
   const totalCount = isUserDataLoaded
     ? items.reduce((sum, item) => sum + (item.count ?? 0), 0)
     : 0;
 
-  // Сбрасываем блокировку, когда путь изменился (навигация завершена)
-  useEffect(() => {
-    setIsNavigating(false);
-  }, [pathname]);
+  const isCartDisabled = pathname === "/cart" || isNavigating;
 
-  // Дополнительный сброс через 2 секунды, если навигация зависла
-  useEffect(() => {
-    if (isNavigating) {
-      const timer = setTimeout(() => setIsNavigating(false), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [isNavigating]);
-
-  const handleOpenForm = () => {
-    if (!isFormOpen) {
-      dispatch(activeRegForm(true));
-    }
-  };
-
-  // Проверяем, нужно ли скрывать header
   const isHidden =
     !validRoutes.some(
       (route) => pathname === route || pathname.startsWith(`${route}/`),
     ) ||
     (pathname === "/user" && !isAuth);
 
-  // Закрытие dropdown при клике вне его области
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node) &&
-        profileButtonRef.current &&
-        !profileButtonRef.current.contains(e.target as Node)
-      ) {
-        setShowDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  const handleOpenForm = () => {
+    if (!isFormOpen) dispatch(activeRegForm(true));
+  };
 
-  // Закрываем дропдаун меню при переходе на другие страницы
-  useEffect(() => {
-    setShowDropdown(false);
-  }, [pathname]);
-
-  // Если isHidden = true, возвращаем null (полностью убираем header из DOM)
   if (isHidden) return null;
-
-  const handleCartClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    // Если уже на странице корзины или идёт переход — отменяем
-    if (pathname === "/cart" || isNavigating) {
-      e.preventDefault();
-      return;
-    }
-    setIsNavigating(true);
-  };
-
-  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    // Уже на главной – отменяем переход
-    if (pathname === "/") {
-      e.preventDefault();
-      return;
-    }
-    // Идёт навигация – блокируем повторные клики
-    if (isNavigating) {
-      e.preventDefault();
-      return;
-    }
-    setIsNavigating(true);
-  };
 
   return (
     <header className="header">
@@ -158,7 +95,11 @@ const Header = () => {
               </button>
             </div>
           ) : (
-            <button className="header__profile-button" onClick={handleOpenForm}>
+            <button
+              type="button"
+              className="header__profile-button"
+              onClick={handleOpenForm}
+            >
               <img
                 src={profileSignInIcon}
                 alt="profile-icon"
@@ -178,8 +119,7 @@ const Header = () => {
             href="/cart"
             onClick={handleCartClick}
             style={{
-              pointerEvents:
-                pathname === "/cart" || isNavigating ? "none" : "auto",
+              pointerEvents: isCartDisabled ? "none" : "auto",
             }}
           >
             <img
@@ -188,7 +128,7 @@ const Header = () => {
               width={20}
               height={20}
               style={{
-                opacity: pathname === "/cart" || isNavigating ? 0.6 : 1,
+                opacity: isCartDisabled ? 0.6 : 1,
               }}
             />
             <span className="header__total-items">{totalCount}</span>

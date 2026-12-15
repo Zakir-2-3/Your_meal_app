@@ -17,15 +17,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Получаем текущего пользователя
     const { data: user, error: findError } = await supabase
       .from("users")
       .select("ratings")
       .eq("email", email)
-      .single();
+      .maybeSingle();
 
-    if (findError && findError.code !== "PGRST116") {
-      // PGRST116 = not found
+    if (findError) {
       console.error("Fetch user error:", findError);
       return NextResponse.json(
         { error: "Failed to fetch user" },
@@ -33,10 +31,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Объединяем существующие рейтинги с новыми
     const mergedRatings = { ...(user?.ratings || {}), ...ratings };
 
-    // Сохраняем в БД
     const { error: updateError } = await supabase
       .from("users")
       .update({ ratings: mergedRatings })

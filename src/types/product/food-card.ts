@@ -1,6 +1,7 @@
-export interface FoodCardProps {
+interface FoodCardProps {
   id: number;
   image: string;
+  image_blur?: string | null;
   name_ru: string;
   name_en: string;
   price_rub: number;
@@ -8,6 +9,8 @@ export interface FoodCardProps {
   size: number;
   instanceId?: string;
   isFavoritesMode?: boolean;
+  revealDelay?: number;
+  allImagesReady?: boolean;
 }
 
 export interface ExtendedFoodCardProps extends FoodCardProps {

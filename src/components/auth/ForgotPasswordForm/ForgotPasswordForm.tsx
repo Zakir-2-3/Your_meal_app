@@ -1,19 +1,19 @@
-import { FC, useEffect } from "react";
-
-import EmailStep from "./EmailStep";
-import CodeStep from "./CodeStep";
+import { useEffect } from "react";
 
 import { useForgotPassword } from "@/hooks/auth/useForgotPassword";
+
+import CodeStep from "./CodeStep";
+import EmailStep from "./EmailStep";
 
 import { Props } from "@/types/components/auth/forgot-password-form";
 
 import "./ForgotPasswordForm.scss";
 
-const ForgotPasswordForm: FC<Props> = ({
+const ForgotPasswordForm = ({
   onBack,
   onCompleteReset,
   loadUserData,
-}) => {
+}: Props) => {
   const {
     step,
     emailForm,
@@ -34,7 +34,7 @@ const ForgotPasswordForm: FC<Props> = ({
     loadUserData,
   });
 
-  // Сброс формы кода при переходе на шаг кода
+  // Сбрасываем поля формы кода при каждом переходе на второй шаг
   useEffect(() => {
     if (step === "code") {
       codeForm.reset({

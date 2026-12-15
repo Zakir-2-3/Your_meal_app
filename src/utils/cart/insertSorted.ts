@@ -1,21 +1,11 @@
 import { Item } from "@/types/product/item";
 import { UIItem } from "@/types/utils/insert-sorted";
-import type { SortBy, SortDir } from "@/types/product/sort";
+import { SortBy, SortDir } from "@/types/product/sort";
+
+const ANIMATION_STEP_SEC = 0.15;
 
 const keyOf = (it: Item) => it.instanceId ?? String(it.id);
 
-// Функция для парсинга instanceId в числовые значения для сортировки
-const parseInstanceId = (instanceId: string) => {
-  const match = instanceId.match(/^(\d+)(-copy-(\d+))?$/);
-  if (match) {
-    const originalId = parseInt(match[1]);
-    const copyIndex = match[3] ? parseInt(match[3]) : 0;
-    return { originalId, copyIndex, sortKey: originalId * 1000 + copyIndex };
-  }
-  return { originalId: 0, copyIndex: 0, sortKey: 0 };
-};
-
-// Стабильный компаратор для сортировки
 function compareForSort(
   a: Item,
   b: Item,
@@ -29,34 +19,24 @@ function compareForSort(
     const pa = Number(a.price_rub) || 0;
     const pb = Number(b.price_rub) || 0;
     if (pa !== pb) return (pa - pb) * dirFactor;
-    // При одинаковой цене сортируем по ID для стабильности
-    return (
-      parseInstanceId(keyOf(a)).sortKey - parseInstanceId(keyOf(b)).sortKey
-    );
+    return Number(keyOf(a)) - Number(keyOf(b));
   }
 
   if (sort.by === "rating") {
     const ra = ratings[keyOf(a)] ?? 0;
     const rb = ratings[keyOf(b)] ?? 0;
     if (ra !== rb) return (ra - rb) * dirFactor;
-    // При одинаковом рейтинге сортируем по ID для стабильности
-    return (
-      parseInstanceId(keyOf(a)).sortKey - parseInstanceId(keyOf(b)).sortKey
-    );
+    return Number(keyOf(a)) - Number(keyOf(b));
   }
 
   if (sort.by === "favorites") {
     const aFav = favorites.includes(keyOf(a));
     const bFav = favorites.includes(keyOf(b));
     if (aFav !== bFav) return (aFav ? -1 : 1) * dirFactor;
-    // При одинаковом статусе избранного сортируем по ID
-    return (
-      parseInstanceId(keyOf(a)).sortKey - parseInstanceId(keyOf(b)).sortKey
-    );
+    return Number(keyOf(a)) - Number(keyOf(b));
   }
 
-  // Для сортировки по умолчанию используем стабильную сортировку по ID
-  return parseInstanceId(keyOf(a)).sortKey - parseInstanceId(keyOf(b)).sortKey;
+  return Number(keyOf(a)) - Number(keyOf(b));
 }
 
 export function sortItemsWithAnimation(
@@ -76,75 +56,16 @@ export function sortItemsWithAnimation(
   if (sort.by === "favorites") {
     const favSet = new Set(favorites);
     const favs = items.filter((it) => favSet.has(keyOf(it)));
-    sorted = [...favs].sort(
-      (a, b) =>
-        parseInstanceId(keyOf(a)).sortKey - parseInstanceId(keyOf(b)).sortKey,
-    );
+    sorted = [...favs].sort((a, b) => Number(keyOf(a)) - Number(keyOf(b)));
   } else {
     sorted = [...items].sort((a, b) =>
       compareForSort(a, b, sort, ratings, favorites),
     );
   }
 
-  // Добавляем анимацию "лесенкой" для ВСЕХ элементов с нуля
-  const result = sorted.map((item, i) => {
-    const delay = i * 0.15;
-    return {
-      ...item,
-      _animationDelay: `${delay}s`,
-      _justAdded: false,
-    };
-  });
-
-  return result;
-}
-
-export function insertSorted(
-  prevItems: UIItem[],
-  newItems: Item[],
-  sort: { by: SortBy; dir: SortDir },
-  ratings: Record<string, number>,
-  favorites: string[],
-  animationType: "fast" | "staggered" = "fast",
-): UIItem[] {
-  if (!newItems || newItems.length === 0) return prevItems;
-
-  if (sort.by !== "price" && sort.by !== "rating") {
-    // Для сортировки по умолчанию и избранному добавляем в конец, но предварительно сортируем
-    const sortedNew = [...newItems].sort(
-      (a, b) =>
-        parseInstanceId(keyOf(a)).sortKey - parseInstanceId(keyOf(b)).sortKey,
-    );
-    const appended = sortedNew.map((it, idx) => ({
-      ...it,
-      _justAdded: true,
-      _animationDelay: animationType === "staggered" ? `${idx * 0.1}s` : "0s",
-    })) as UIItem[];
-    return [...prevItems, ...appended];
-  }
-
-  const result: UIItem[] = [...prevItems];
-  const sortedNew = [...newItems].sort((a, b) =>
-    compareForSort(a, b, sort, ratings, favorites),
-  );
-
-  const markedNew: UIItem[] = sortedNew.map((x, idx) => ({
-    ...x,
-    _justAdded: true,
-    _animationDelay: animationType === "staggered" ? `${idx * 0.05}s` : "0s",
+  return sorted.map((item, i) => ({
+    ...item,
+    _animationDelay: `${i * ANIMATION_STEP_SEC}s`,
+    _justAdded: false,
   }));
-
-  for (const item of markedNew) {
-    let left = 0;
-    let right = result.length;
-    while (left < right) {
-      const mid = (left + right) >> 1;
-      const cmp = compareForSort(item, result[mid], sort, ratings, favorites);
-      if (cmp < 0) right = mid;
-      else left = mid + 1;
-    }
-    result.splice(left, 0, item);
-  }
-
-  return result;
 }

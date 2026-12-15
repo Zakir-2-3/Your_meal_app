@@ -1,72 +1,74 @@
 import { NextResponse } from "next/server";
 
+import { verifySchema } from "@/lib/validations/authSchema";
 import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const rawBody = await req.json();
+    const parsed = verifySchema.safeParse(rawBody);
 
-    const { email, code, city } = body;
-
-    if (!email || !code) {
-      console.log("There is no email or code in the request");
+    if (!parsed.success) {
       return NextResponse.json(
         { error: "Email and code required" },
         { status: 400 },
       );
     }
 
-    const { data: record, error } = await supabaseAdmin
+    const { email, code, city } = parsed.data;
+
+    const { data: record, error: searchError } = await supabaseAdmin
       .from("VerificationCode")
       .select("*")
       .eq("email", email)
       .eq("purpose", "register")
-      .single();
+      .maybeSingle();
 
-    if (error) {
-      console.error("VerificationCode search error:", error.message);
+    if (searchError) {
+      console.error("VerificationCode search error:", searchError.message);
+      return NextResponse.json(
+        { error: "Database connection error, please try again" },
+        { status: 503 },
+      );
     }
 
-    if (!record) {
-      console.log("No record found for this email");
-      return NextResponse.json({ error: "Invalid code" }, { status: 400 });
-    }
-
-    if (record.code !== String(code)) {
-      console.log("The code doesn't match", {
-        codeFromDB: record.code,
-        codeReceived: code,
-      });
+    if (!record || record.code !== code) {
       return NextResponse.json({ error: "Invalid code" }, { status: 400 });
     }
 
     if (record.expires_at && new Date(record.expires_at) < new Date()) {
-      console.log("Code expired");
       return NextResponse.json({ error: "CODE_EXPIRED" }, { status: 400 });
     }
 
-    // Создаём пользователя
-    const { error: insertError } = await supabaseAdmin.from("users").insert({
-      email: record.email,
-      name: record.name,
-      password: record.password,
-      isVerified: true,
-      balance: 0,
-      cart: [],
-      promoCodes: [],
-      avatar: "",
-      city: city || "",
-    });
+    // Проверяем, не был ли пользователь уже создан (двойной клик)
+    const { data: existingUser } = await supabaseAdmin
+      .from("users")
+      .select("id")
+      .eq("email", record.email)
+      .maybeSingle();
 
-    if (insertError) {
-      console.error("Error creating user:", insertError.message);
-      return NextResponse.json(
-        { error: "Error creating user" },
-        { status: 500 },
-      );
+    if (!existingUser) {
+      const { error: insertError } = await supabaseAdmin.from("users").insert({
+        email: record.email,
+        name: record.name,
+        password: record.password,
+        isVerified: true,
+        balance: 0,
+        cart: [],
+        promoCodes: [],
+        avatar: "",
+        city,
+      });
+
+      if (insertError) {
+        console.error("Error creating user:", insertError.message);
+        return NextResponse.json(
+          { error: "Error creating user" },
+          { status: 500 },
+        );
+      }
     }
 
-    // Удаляем временную запись
     const { error: deleteError } = await supabaseAdmin
       .from("VerificationCode")
       .delete()

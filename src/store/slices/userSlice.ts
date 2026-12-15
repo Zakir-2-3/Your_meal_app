@@ -48,30 +48,12 @@ const userSlice = createSlice({
     setUserDataLoaded(state, action: PayloadAction<boolean>) {
       state.isUserDataLoaded = action.payload;
     },
-    signOutUser(state) {
-      state.isRegFormOpen = false;
-      state.isAuth = false;
-      state.name = "";
-      state.email = "";
-      state.balance = 0;
-      state.avatarUrl = DEFAULT_AVATAR;
-      state.isUserDataLoaded = true;
-    },
-    resetUser: (state) => {
+    resetUser(state) {
       state.name = "";
       state.email = "";
       state.avatarUrl = DEFAULT_AVATAR;
       state.isAuth = false;
       state.balance = 0;
-      state.isUserDataLoaded = true;
-    },
-    resetUserExceptGeoCity: (state) => {
-      state.isRegFormOpen = false;
-      state.isAuth = false;
-      state.name = "";
-      state.email = "";
-      state.balance = 0;
-      state.avatarUrl = DEFAULT_AVATAR;
       state.isUserDataLoaded = true;
     },
     setGoogleSignIn(state, action: PayloadAction<boolean>) {
@@ -87,10 +69,8 @@ export const {
   setEmail,
   setAuthStatus,
   setAvatarUrl,
-  signOutUser,
   setBalance,
   resetUser,
-  resetUserExceptGeoCity,
   setUserDataLoaded,
   setHydrated,
   setGoogleSignIn,

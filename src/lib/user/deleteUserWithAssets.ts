@@ -1,12 +1,10 @@
-import { supabaseAdmin } from "../supabase/supabaseAdminClient";
+import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
 
 export async function deleteUserWithAssets(email: string) {
-  // Найти все аватарки пользователя
+  // Удаление аватарок из Storage
   const { data: files, error: listError } = await supabaseAdmin.storage
     .from("avatars")
-    .list("", {
-      search: email,
-    });
+    .list("", { search: email });
 
   if (listError) {
     throw new Error(`Avatar list error: ${listError.message}`);
@@ -17,7 +15,6 @@ export async function deleteUserWithAssets(email: string) {
       ?.filter((file) => file.name.startsWith(`${email}_`))
       .map((file) => file.name) || [];
 
-  // Удалить все его аватарки
   if (userAvatars.length > 0) {
     const { error: removeError } = await supabaseAdmin.storage
       .from("avatars")
@@ -28,7 +25,34 @@ export async function deleteUserWithAssets(email: string) {
     }
   }
 
-  // Удалить пользователя
+  // Удаление заказов пользователя
+  const { error: deleteOrdersError } = await supabaseAdmin
+    .from("orders")
+    .delete()
+    .eq("user_email", email);
+
+  if (deleteOrdersError) {
+    console.error(
+      `Orders delete error for ${email}:`,
+      deleteOrdersError.message,
+    );
+    // Не прерываем процесс, удаление пользователя важнее
+  }
+
+  // Удаление временных кодов верификации, если остались
+  const { error: deleteCodesError } = await supabaseAdmin
+    .from("VerificationCode")
+    .delete()
+    .eq("email", email);
+
+  if (deleteCodesError) {
+    console.error(
+      `VerificationCode delete error for ${email}:`,
+      deleteCodesError.message,
+    );
+  }
+
+  // Удаление самого пользователя
   const { error: deleteUserError } = await supabaseAdmin
     .from("users")
     .delete()

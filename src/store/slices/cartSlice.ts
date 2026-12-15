@@ -2,7 +2,12 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 import { formatDate } from "@/utils/common/formatDate";
 
-import { CartState, CartItem } from "@/types/product/item";
+import { CartItem, CartState } from "@/types/product/item";
+
+const MAX_CART_ITEMS = 99;
+
+const getItemInstanceId = (item: Pick<CartItem, "id" | "instanceId">) =>
+  item.instanceId ?? String(item.id);
 
 const initialState: CartState = {
   items: [],
@@ -15,23 +20,28 @@ const cartSlice = createSlice({
   reducers: {
     addItem(state, action: PayloadAction<CartItem>) {
       const payload = action.payload;
-      const iid = payload.instanceId ?? String(payload.id);
+      const iid = getItemInstanceId(payload);
 
       const totalCount = state.items.reduce(
         (sum, obj) => sum + (obj.count ?? 0),
         0,
       );
-      if (totalCount >= 99) return;
+      if (totalCount >= MAX_CART_ITEMS) return;
 
       const findItem = state.items.find(
-        (obj) => (obj.instanceId ?? String(obj.id)) === iid,
+        (obj) => getItemInstanceId(obj) === iid,
       );
 
       if (findItem) {
-        if (findItem.count === 99) return;
+        if (findItem.count === MAX_CART_ITEMS) return;
         findItem.count = (findItem.count ?? 1) + 1;
       } else {
-        // При добавлении нового товара сохраняем его данные для Optimistic UI
+        // Не создаём новую позицию в корзине, если не переданы данные товара (цена/название)
+        const hasProductData =
+          typeof payload.price_rub === "number" ||
+          typeof payload.price_usd === "number";
+        if (!hasProductData) return;
+
         state.items.push({
           id: payload.id,
           instanceId: iid,
@@ -50,7 +60,7 @@ const cartSlice = createSlice({
     minusItem(state, action: PayloadAction<string>) {
       const iid = action.payload;
       const findItem = state.items.find(
-        (obj) => (obj.instanceId ?? String(obj.id)) === iid,
+        (obj) => getItemInstanceId(obj) === iid,
       );
 
       if (findItem) {
@@ -58,7 +68,7 @@ const cartSlice = createSlice({
           findItem.count = (findItem.count ?? 1) - 1;
         } else {
           state.items = state.items.filter(
-            (obj) => (obj.instanceId ?? String(obj.id)) !== iid,
+            (obj) => getItemInstanceId(obj) !== iid,
           );
         }
       }
@@ -70,9 +80,7 @@ const cartSlice = createSlice({
 
     removeItem(state, action: PayloadAction<string>) {
       const iid = action.payload;
-      state.items = state.items.filter(
-        (obj) => (obj.instanceId ?? String(obj.id)) !== iid,
-      );
+      state.items = state.items.filter((obj) => getItemInstanceId(obj) !== iid);
 
       if (state.items.length === 0) {
         state.savedDate = null;
@@ -98,9 +106,9 @@ const cartSlice = createSlice({
 
 export const {
   addItem,
+  minusItem,
   removeItem,
   clearItems,
-  minusItem,
   setItems,
   resetCart,
 } = cartSlice.actions;

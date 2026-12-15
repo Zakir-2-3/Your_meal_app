@@ -62,6 +62,7 @@ const ProfileForm = ({
               id="user-name"
               type="text"
               placeholder={translations.namePlaceholder}
+              maxLength={16}
               className="personal-account__input personal-account__input--edit"
               {...register("name", {
                 ...validationRules.nameEditValidation,

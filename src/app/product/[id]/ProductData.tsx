@@ -4,18 +4,14 @@ import ProductClient from "./ProductClient";
 
 import { supabase } from "@/lib/supabase/supabaseClient";
 
-import { Product } from "@/types/product/product";
+import type { ProductDataProps } from "@/types/components/product/product-data";
+import type { Product } from "@/types/product/product";
 
-export default async function ProductData({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+const ProductData = async ({ params }: ProductDataProps) => {
   const { id } = await params;
   const instanceId = String(id);
 
   try {
-    // Запрашиваем товар из Supabase по id
     const { data, error } = await supabase
       .from("products")
       .select("*")
@@ -23,7 +19,7 @@ export default async function ProductData({
       .single();
 
     if (error) {
-      // Код PGRST116 - строка с таким id не найдена
+      // Код PGRST116 в PostgREST - запись с таким id не найдена
       if (error.code === "PGRST116") {
         notFound();
       }
@@ -38,19 +34,25 @@ export default async function ProductData({
       ...(data as Product),
       id: instanceId,
       originalId: data.id,
-      instanceId: instanceId,
+      instanceId,
     };
 
     return <ProductClient initialProduct={product} instanceId={instanceId} />;
   } catch (err) {
-    console.error("Failed to load product:", err);
-
-    // Если это ошибка notFound(), пробрасываем её дальше (для 404 страницы)
-    if ((err as any)?.digest?.startsWith("NEXT_HTTP_ERROR_FALLBACK")) {
+    // Если сработал вызов notFound(), пробрасываем системную ошибку
+    if (
+      typeof err === "object" &&
+      err !== null &&
+      "digest" in err &&
+      typeof err.digest === "string" &&
+      err.digest.startsWith("NEXT_HTTP_ERROR_FALLBACK")
+    ) {
       throw err;
     }
 
-    // Все остальные ошибки (сеть, 500) пробрасываем в error.tsx
+    console.error("Failed to load product:", err);
     throw err;
   }
-}
+};
+
+export default ProductData;

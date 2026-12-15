@@ -1,13 +1,18 @@
 "use client";
 
+import type { ChangeEvent } from "react";
+
 import { useTranslate } from "@/hooks/app/useTranslate";
 
 import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
 
-import { PromoInputProps } from "@/types/user/promo";
+import type { PromoInputProps } from "@/types/user/promo";
 
 import searchCloseIcon from "@/assets/icons/search-close-icon.svg?url";
 import promocodeCheckMarkIcon from "@/assets/icons/promocode-check-mark-icon.svg";
+
+const MIN_PROMO_LENGTH = 5;
+const MAX_PROMO_LENGTH = 13;
 
 const PromoInput = ({
   value,
@@ -25,7 +30,30 @@ const PromoInput = ({
 }: PromoInputProps) => {
   const { t } = useTranslate();
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const trimmedValue = value.trim();
+
+  const isActivateDisabled =
+    disabled ||
+    !trimmedValue ||
+    trimmedValue.length < MIN_PROMO_LENGTH ||
+    trimmedValue.length > MAX_PROMO_LENGTH ||
+    (!isDefaultPromo && !canAddNewCustomPromo) ||
+    Boolean(error);
+
+  let message = "";
+
+  if (error) {
+    message = error;
+  } else if (maxActivatedReached) {
+    message = maxActivatedMessage || t.user.maxActivatedMessage;
+  } else if (maxLengthReached && trimmedValue.length >= MIN_PROMO_LENGTH) {
+    message = maxLengthMessage || t.user.promoCodeMax;
+  } else if (!isDefaultPromo && !canAddNewCustomPromo && trimmedValue) {
+    message = t.user.listPromoCodesFull;
+  }
+
+  // Фильтруем запрещённые символы и приводим первую букву к верхнему регистру
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     let filtered = e.target.value.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\s\-.]/g, "");
 
     if (/^[\s.-]+$/.test(filtered)) {
@@ -44,31 +72,6 @@ const PromoInput = ({
     onChange("");
   };
 
-  const trimmedValue = value.trim();
-
-  const isActivateDisabled =
-    disabled ||
-    !trimmedValue ||
-    trimmedValue.length < 5 ||
-    trimmedValue.length > 13 ||
-    (!isDefaultPromo && !canAddNewCustomPromo) ||
-    !!error;
-
-  let message = "";
-
-  if (error) {
-    message = error;
-  } else if (maxActivatedReached) {
-    // Достигнут лимит активных промокодов
-    message = maxActivatedMessage || t.user.maxActivatedMessage;
-  } else if (maxLengthReached && trimmedValue.length >= 5) {
-    // Достигнут лимит символов
-    message = maxLengthMessage || t.user.promoCodeMax;
-  } else if (!isDefaultPromo && !canAddNewCustomPromo && trimmedValue) {
-    // Лимит ручных промокодов
-    message = t.user.listPromoCodesFull;
-  }
-
   return (
     <>
       <input
@@ -78,8 +81,9 @@ const PromoInput = ({
         value={value}
         onChange={handleChange}
         disabled={disabled}
-        maxLength={13}
+        maxLength={MAX_PROMO_LENGTH}
       />
+
       {trimmedValue.length > 0 && (
         <CloseButton
           onClick={handleClear}
@@ -95,6 +99,7 @@ const PromoInput = ({
       {message && <p className="personal-account__promo-error">{message}</p>}
 
       <button
+        type="button"
         onClick={onActivate}
         className="personal-account__button personal-account__button--primary"
         disabled={isActivateDisabled}

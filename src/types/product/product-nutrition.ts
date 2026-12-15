@@ -1,3 +1,5 @@
+export type NutritionValue = string | number | null | undefined;
+
 export interface ProductNutritionProps {
   product: {
     energy: string | number;

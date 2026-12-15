@@ -1,5 +1,7 @@
+import { RefObject } from "react";
 import { UIItem } from "@/types/utils/insert-sorted";
 import { SortBy, SortDir } from "@/types/product/sort";
+import type { PaginationPhase } from "@/types/components/home/pagination-phase";
 
 export interface HomeContentProps {
   displayedItems: UIItem[];
@@ -18,4 +20,8 @@ export interface HomeContentProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  sectionRef: RefObject<HTMLElement | null>;
+  paginationPhase: PaginationPhase;
+  onExitComplete: () => void;
+  onEnterComplete: () => void;
 }

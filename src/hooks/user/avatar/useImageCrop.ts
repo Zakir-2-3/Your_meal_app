@@ -1,13 +1,19 @@
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
+
+import { CroppedAreaPixels } from "@/types/hooks/avatar-upload";
 
 export const useImageCrop = () => {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  const [croppedAreaPixels, setCroppedAreaPixels] =
+    useState<CroppedAreaPixels | null>(null);
 
-  const onCropComplete = useCallback((_: any, croppedAreaPixels: any) => {
-    setCroppedAreaPixels(croppedAreaPixels);
-  }, []);
+  const onCropComplete = useCallback(
+    (_: CroppedAreaPixels, croppedPixels: CroppedAreaPixels) => {
+      setCroppedAreaPixels(croppedPixels);
+    },
+    [],
+  );
 
   const handleZoomChange = (newZoom: number) => {
     const clamped = Math.min(3, Math.max(1, newZoom));

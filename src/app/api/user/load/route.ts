@@ -10,7 +10,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
 
-    // Ищем пользователя
     const { data: user, error: selectError } = await supabase
       .from("users")
       .select("email, name, cart, balance, promoCodes, avatar, city")
@@ -18,12 +17,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
 
     if (selectError) {
-      console.error("Select error:", {
-        message: selectError.message,
-        code: selectError.code,
-        details: selectError.details,
-        hint: selectError.hint,
-      });
+      console.error("Select error:", selectError);
       return NextResponse.json(
         {
           error: "DB error",
@@ -34,7 +28,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Создаем, если нет пользователя
     if (!user) {
       const newUser = {
         email,
@@ -64,7 +57,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(newUser);
     }
 
-    // Если есть, то возвращаем
     return NextResponse.json(user);
   } catch (error) {
     console.error("Error load:", error);

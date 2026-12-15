@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { Nunito } from "next/font/google";
+import localFont from "next/font/local";
 
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -15,9 +15,19 @@ import "@/styles/reset.css";
 import "@/styles/globals.scss";
 import "@/styles/toastify.scss";
 
-const nunito = Nunito({
-  weight: ["400", "600", "700"],
-  subsets: ["latin"],
+const nunito = localFont({
+  src: [
+    {
+      path: "../assets/fonts/nunito-cyrillic-wght-normal.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+    {
+      path: "../assets/fonts/nunito-latin-wght-normal.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+  ],
   display: "swap",
   fallback: ["Arial", "sans-serif"],
 });

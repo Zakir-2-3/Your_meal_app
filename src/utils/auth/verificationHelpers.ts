@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-// Проверяет блокировку и возвращает эффективное количество попыток.
+const BLOCK_DURATION_MS = 2 * 60 * 60 * 1000; // 2 часа
+const CODE_TTL_MS = 10 * 60 * 1000; // 10 минут
+const DB_TIMEOUT_MS = 15000; // 15 секунд
+
 export function checkResendBlock(
   existingCode: {
     attempts?: number;
@@ -24,12 +28,13 @@ export function checkResendBlock(
     return {
       error: {
         status: 429,
-        messageRu: "Слишком много попыток. Попробуйте позже.",
-        messageEn: "Too many attempts. Try again later.",
+        messageRu: "Слишком много попыток: ",
+        messageEn: "Too many attempts: ",
       },
     };
   }
 
+  // После истечения блокировки даём пользователю ещё одну попытку
   const effectiveAttempts =
     blockedUntil && blockedUntil <= now ? Math.max(0, attempts - 1) : attempts;
 
@@ -37,8 +42,8 @@ export function checkResendBlock(
     return {
       error: {
         status: 429,
-        messageRu: "Слишком много попыток. Повторная отправка недоступна.",
-        messageEn: "Too many attempts. Resending is unavailable.",
+        messageRu: "Слишком много попыток.",
+        messageEn: "Too many attempts.",
       },
     };
   }
@@ -46,20 +51,28 @@ export function checkResendBlock(
   return { effectiveAttempts };
 }
 
-// Генерирует 6-значный код и дату истечения (10 минут).
+export function calculateBlockedUntil(
+  attempts: number,
+  now: Date,
+): string | null {
+  if (attempts >= 3) {
+    return new Date(now.getTime() + BLOCK_DURATION_MS).toISOString();
+  }
+  return null;
+}
+
 export function generateVerificationCode(now: Date) {
   const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expires_at = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
+  const expires_at = new Date(now.getTime() + CODE_TTL_MS).toISOString();
   return { code, expires_at };
 }
 
-// Упрощает локализованный JSON-ответ.
 export function localizedResponse(
   lang: "ru" | "en",
   ruText: string,
   enText: string,
   status: number,
-  extraFields?: Record<string, any>,
+  extraFields?: Record<string, unknown>,
 ) {
   return NextResponse.json(
     { message: lang === "ru" ? ruText : enText, ...extraFields },
@@ -67,16 +80,14 @@ export function localizedResponse(
   );
 }
 
-// Обновляет или вставляет запись в VerificationCode, возвращает ошибку и (при update) обновлённые данные.
+// Защищаем запись в БД от зависания при сетевых сбоях с помощью Promise.race
 export async function upsertVerificationCode(
-  supabaseAdmin: any,
+  supabaseAdmin: SupabaseClient,
   email: string,
   purpose: "register" | "recovery",
-  data: Record<string, any>,
+  data: Record<string, unknown>,
   isUpdate: boolean,
 ) {
-  const TIMEOUT_MS = 8000; // Таймаут 8 секунд для защиты от зависаний сети/VPN
-
   const dbOperation = async () => {
     if (isUpdate) {
       const { error, data: updatedData } = await supabaseAdmin
@@ -97,15 +108,20 @@ export async function upsertVerificationCode(
     const result = (await Promise.race([
       dbOperation(),
       new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("DB_TIMEOUT")), TIMEOUT_MS),
+        setTimeout(() => reject(new Error("DB_TIMEOUT")), DB_TIMEOUT_MS),
       ),
-    ])) as { error: any; data: any };
+    ])) as {
+      error: { message: string } | null;
+      data: Array<{ blockedUntil?: string | null }> | null;
+    };
 
     return result;
-  } catch (err: any) {
+  } catch (err) {
     console.error("Supabase upsert timeout or network error:", err);
     return {
-      error: { message: err.message || "DB_TIMEOUT" },
+      error: {
+        message: err instanceof Error ? err.message : "DB_TIMEOUT",
+      },
       data: null,
     };
   }

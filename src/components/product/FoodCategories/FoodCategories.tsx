@@ -1,8 +1,8 @@
 "use client";
 
-import React, { FC } from "react";
+import { memo } from "react";
 
-import { useSelector, useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/store/store";
 import { setActiveCategory } from "@/store/slices/categorySlice";
 
@@ -10,11 +10,12 @@ import { useTranslate } from "@/hooks/app/useTranslate";
 
 import { categories } from "@/constants/user/categories";
 
+import type { FoodCategoriesProps } from "@/types/components/product/food-categories";
 import type { CategoryKey } from "@/types/product/category";
 
 import "./FoodCategories.scss";
 
-const FoodCategories: FC = React.memo(() => {
+const FoodCategories = ({ isSearching = false }: FoodCategoriesProps) => {
   const dispatch = useDispatch<AppDispatch>();
 
   const activeIndex = useSelector(
@@ -22,15 +23,13 @@ const FoodCategories: FC = React.memo(() => {
   );
 
   const { t } = useTranslate();
+  const categoryTitles = t.categories as Record<CategoryKey, string>;
 
   return (
     <ul className="food-categories__list">
       {categories.map((item, index) => {
         const key = item.key as CategoryKey;
-        const translatedTitle =
-          (t.categories as Record<CategoryKey, string>)[key] ??
-          item.title ??
-          "";
+        const translatedTitle = categoryTitles[key] ?? item.title ?? "";
 
         return (
           <li className="food-categories__item" key={item.id}>
@@ -41,6 +40,7 @@ const FoodCategories: FC = React.memo(() => {
               onClick={() =>
                 dispatch(setActiveCategory({ index, key: item.key }))
               }
+              disabled={isSearching}
             >
               <img src={item.image} alt="" width={24} height={24} />
               {translatedTitle}
@@ -50,6 +50,6 @@ const FoodCategories: FC = React.memo(() => {
       })}
     </ul>
   );
-});
+};
 
-export default FoodCategories;
+export default memo(FoodCategories);

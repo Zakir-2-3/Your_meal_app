@@ -78,6 +78,11 @@
         background: #e74d3c0e;
       }
     }
+
+    &--disabled {
+      pointer-events: none;
+      opacity: 0.7;
+    }
   }
 
   &__icon {

@@ -1,17 +1,17 @@
-import { FC, useState } from "react";
+import { ChangeEvent, FocusEvent, SubmitEvent, useState } from "react";
 
 import { formatEmail } from "@/utils/auth/formatEmail";
 
 import { EmailStepProps } from "@/types/components/auth/forgot-password-form";
 
-const EmailStep: FC<EmailStepProps> = ({
+const EmailStep = ({
   form,
   onSubmit,
   onBack,
   t,
   validationRules,
   canResend,
-}) => {
+}: EmailStepProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
@@ -21,21 +21,23 @@ const EmailStep: FC<EmailStepProps> = ({
     setValue,
   } = form;
 
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatEmail(e.target.value);
+  const syncFormattedEmail = (rawValue: string) => {
+    const formatted = formatEmail(rawValue);
     setValue("email", formatted, { shouldValidate: true });
   };
 
-  const handleEmailBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    const formatted = formatEmail(e.target.value);
-    setValue("email", formatted, { shouldValidate: true });
+  const handleEmailChange = (e: ChangeEvent<HTMLInputElement>) => {
+    syncFormattedEmail(e.target.value);
   };
 
-  const handleFormSubmit = async (
-    e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
-  ) => {
+  const handleEmailBlur = (e: FocusEvent<HTMLInputElement>) => {
+    syncFormattedEmail(e.target.value);
+  };
+
+  const handleFormSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSubmitting) return;
+
     setIsSubmitting(true);
     try {
       await handleSubmit(onSubmit)(e);

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { toast } from "react-toastify";
 
@@ -19,22 +19,6 @@ export const useUserAvatar = ({
 }: UseUserAvatarProps): UseUserAvatarReturn => {
   const [shouldAnimateAvatar, setShouldAnimateAvatar] = useState(false);
 
-  // Эффект для анимации аватара
-  useEffect(() => {
-    if (!avatarUrl) return;
-
-    if (avatarUrl.startsWith("blob:")) {
-      setShouldAnimateAvatar(true);
-      const timer = setTimeout(() => {
-        setShouldAnimateAvatar(false);
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-
-    setShouldAnimateAvatar(false);
-  }, [avatarUrl]);
-
-  // Функция удаления аватара
   const handleDeleteAvatar = async () => {
     if (avatarUrl === DEFAULT_AVATAR) return;
 
@@ -78,6 +62,21 @@ export const useUserAvatar = ({
       toast.error(translations.avatarDeleteFailed);
     }
   };
+
+  // Запускаем короткую анимацию появления только при подстановке нового blob-превью
+  useEffect(() => {
+    if (!avatarUrl) return;
+
+    if (avatarUrl.startsWith("blob:")) {
+      setShouldAnimateAvatar(true);
+      const timer = setTimeout(() => {
+        setShouldAnimateAvatar(false);
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+
+    setShouldAnimateAvatar(false);
+  }, [avatarUrl]);
 
   return {
     shouldAnimateAvatar,

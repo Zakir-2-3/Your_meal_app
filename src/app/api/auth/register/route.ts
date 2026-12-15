@@ -1,82 +1,44 @@
 import { NextResponse } from "next/server";
-
-import nodemailer from "nodemailer";
-
 import bcrypt from "bcryptjs";
 
-import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
-import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
-import { verificationEmailTemplate } from "@/lib/emailTemplates/verificationEmailTemplate";
-
 import {
+  calculateBlockedUntil,
   checkResendBlock,
   generateVerificationCode,
   localizedResponse,
   upsertVerificationCode,
 } from "@/utils/auth/verificationHelpers";
 
-// Отправка письма
-async function sendVerificationEmail(
-  code: string,
-  email: string,
-  lang: "ru" | "en" = "ru",
-  isResend = false,
-) {
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
-    tls: { minVersion: "TLSv1.2" },
-    family: 4,
-    connectionTimeout: 5000,
-    greetingTimeout: 5000,
-    socketTimeout: 5000,
+import { sendVerificationEmail } from "@/lib/email/sendVerificationEmail";
+import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
+import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
+
+const STALE_CODES_TTL_MS = 2 * 60 * 60 * 1000;
+const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+let lastCleanupAt = 0;
+
+// Запускаем очистку неактивных аккаунтов и старых кодов в фоне не чаще раза в сутки, не тормозя регистрацию
+const triggerBackgroundCleanup = () => {
+  const now = Date.now();
+  if (now - lastCleanupAt < CLEANUP_INTERVAL_MS) return;
+
+  lastCleanupAt = now;
+
+  Promise.allSettled([
+    cleanupOldUsers(),
+    supabaseAdmin
+      .from("VerificationCode")
+      .delete()
+      .lt("createdAt", new Date(now - STALE_CODES_TTL_MS).toISOString()),
+  ]).catch((err) => {
+    console.error("Background cleanup failed:", err);
   });
-
-  // Проверка SMTP-Сервера
-  try {
-    await Promise.race([
-      transporter.verify(),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("SMTP_VERIFY_TIMEOUT")), 5000),
-      ),
-    ]);
-  } catch (verifyError) {
-    console.error("SMTP verify failed:", verifyError);
-    throw new Error("SMTP_UNAVAILABLE");
-  }
-
-  // Сервер доступен – отправляем письмо
-  const subject = isResend
-    ? lang === "ru"
-      ? "Повторное подтверждение регистрации"
-      : "Resend registration confirmation"
-    : lang === "ru"
-      ? "Код подтверждения регистрации"
-      : "Registration verification code";
-
-  const html = verificationEmailTemplate(code, lang);
-
-  await transporter.sendMail({
-    from: `"YourMeal" <${process.env.SMTP_USER}>`,
-    to: email,
-    subject,
-    html,
-  });
-}
+};
 
 export async function POST(req: Request) {
   try {
-    await cleanupOldUsers();
-
-    await supabaseAdmin
-      .from("VerificationCode")
-      .delete()
-      .lt("createdAt", new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString());
+    triggerBackgroundCleanup();
 
     const body = await req.json();
     const { email, name, password, isResend, lang = "ru" } = body;
@@ -85,7 +47,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Incorrect data" }, { status: 400 });
     }
 
-    // Проверка существующего пользователя
     const { data: existingUser, error: userCheckError } = await supabaseAdmin
       .from("users")
       .select("id, password")
@@ -123,11 +84,11 @@ export async function POST(req: Request) {
       .select("*")
       .eq("email", email)
       .eq("purpose", "register")
-      .single();
+      .maybeSingle();
 
     const existingCode = existingCodeRow || null;
 
-    // Повторная отправка кода
+    // Повторная отправка кода по запросу пользователя
     if (isResend) {
       if (!existingCode) {
         return NextResponse.json(
@@ -149,6 +110,7 @@ export async function POST(req: Request) {
 
       const effectiveAttempts = blockResult.effectiveAttempts;
       const { code: newCode, expires_at } = generateVerificationCode(now);
+      const blockedUntil = calculateBlockedUntil(effectiveAttempts + 1, now);
 
       const { error: updateError, data: updatedData } =
         await upsertVerificationCode(
@@ -159,10 +121,7 @@ export async function POST(req: Request) {
             code: newCode,
             expires_at,
             attempts: effectiveAttempts + 1,
-            blockedUntil:
-              effectiveAttempts + 1 >= 3
-                ? new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString()
-                : null,
+            blockedUntil,
           },
           true,
         );
@@ -186,7 +145,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Код уже есть и активен
+    // Предыдущий код ещё действителен — не отправляем дубликат
     if (existingCode && new Date(existingCode.expires_at) > now) {
       return localizedResponse(
         lang,
@@ -197,7 +156,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Код истёк
+    // Предыдущий код истёк — обновляем код и счётчик попыток
     if (existingCode && new Date(existingCode.expires_at) <= now) {
       const blockResult = checkResendBlock(existingCode, now);
       if (blockResult.error) {
@@ -213,6 +172,7 @@ export async function POST(req: Request) {
       const effectiveAttempts = blockResult.effectiveAttempts;
       const { code: newCode, expires_at: newExpiresAt } =
         generateVerificationCode(now);
+      const blockedUntil = calculateBlockedUntil(effectiveAttempts + 1, now);
 
       const { error: updateError } = await upsertVerificationCode(
         supabaseAdmin,
@@ -222,10 +182,7 @@ export async function POST(req: Request) {
           code: newCode,
           expires_at: newExpiresAt,
           attempts: effectiveAttempts + 1,
-          blockedUntil:
-            effectiveAttempts + 1 >= 3
-              ? new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString()
-              : null,
+          blockedUntil,
         },
         true,
       );
@@ -245,20 +202,13 @@ export async function POST(req: Request) {
         "Код отправлен на почту",
         "Verification code sent to your email",
         200,
-        {
-          blockedUntil:
-            effectiveAttempts + 1 >= 3
-              ? new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString()
-              : null,
-          attempts: effectiveAttempts + 1,
-        },
+        { blockedUntil, attempts: effectiveAttempts + 1 },
       );
     }
 
-    // Первая регистрация (нет existingCode)
+    // Первичная регистрация — создаём новую запись и отправляем письмо
     const { code, expires_at } = generateVerificationCode(now);
 
-    // 1. Сначала сохраняем код и хэш пароля в базу данных
     const { error: upsertError } = await upsertVerificationCode(
       supabaseAdmin,
       email,
@@ -275,8 +225,6 @@ export async function POST(req: Request) {
 
     if (upsertError) {
       console.error("Error upserting record:", upsertError);
-
-      // Принудительно удаляем запись из-за медленной сети/VPN запрос долетел до базы уже после того, как сработал тайм-аут
       await supabaseAdmin
         .from("VerificationCode")
         .delete()
@@ -289,23 +237,18 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. База точно обновилась — пытаемся отправить письмо
+    // Если письмо не ушло, удаляем запись из БД, чтобы пользователь мог повторить попытку
     try {
       await sendVerificationEmail(code, email, lang);
     } catch (emailError) {
       console.error("Failed to send verification email:", emailError);
-
-      // Страховка для ошибки отправки почты
       await supabaseAdmin
         .from("VerificationCode")
         .delete()
         .eq("email", email)
         .eq("purpose", "register");
 
-      return NextResponse.json(
-        { error: "EMAIL_EMAIL_SEND_FAILED" },
-        { status: 500 },
-      );
+      return NextResponse.json({ error: "EMAIL_SEND_FAILED" }, { status: 500 });
     }
 
     return localizedResponse(

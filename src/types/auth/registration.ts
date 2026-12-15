@@ -39,3 +39,13 @@ export interface GoogleSignInButtonProps {
   onClose?: () => void;
   disabled?: boolean;
 }
+
+export interface SignInErrorPayload {
+  code?: string;
+  message?: string;
+}
+
+export interface AuthenticatedUser {
+  email: string;
+  name: string;
+}

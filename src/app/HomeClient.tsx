@@ -1,248 +1,184 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback, useMemo } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { toast } from "react-toastify";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { useDispatch, useSelector } from "react-redux";
-import { RootState, AppDispatch } from "@/store/store";
-import { setSort } from "@/store/slices/productMetaSlice";
-import { setActiveCategory } from "@/store/slices/categorySlice";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/store/store";
+
+import { useTranslate } from "@/hooks/app/useTranslate";
+import { useHomeUrlSync } from "@/hooks/home/useHomeUrlSync";
+import { useHomeSorting } from "@/hooks/home/useHomeSorting";
+import { useDisplayedItems } from "@/hooks/home/useDisplayedItems";
+import { useHomePagination } from "@/hooks/home/useHomePagination";
+import { useProductLoader } from "@/hooks/product/useProductLoader";
+import { useHomeInitialization } from "@/hooks/home/useHomeInitialization";
 
 import HomeContent from "@/components/home/HomeContent";
 import HeroSection from "@/components/layout/HeroSection/HeroSection";
 
-import { useTranslate } from "@/hooks/app/useTranslate";
-import { useProductLoader } from "@/hooks/product/useProductLoader";
-
-import { sortItemsWithAnimation } from "@/utils/cart/insertSorted";
-
-import { categories } from "@/constants/user/categories";
-
 import LoadingSpinner from "@/UI/loaders/LoadingSpinner";
 
-import { UIItem } from "@/types/utils/insert-sorted";
+import { ITEMS_PER_PAGE } from "@/constants/home/home";
+import { categories } from "@/constants/user/categories";
+
 import type { CategoryKey } from "@/types/product/category";
 
 import "@/styles/home.scss";
 
-const ITEMS_PER_PAGE = 6; // Кол-во товаров на одной странице
+const HomeClient = () => {
+  const foodSectionRef = useRef<HTMLElement>(null);
+  const lastQueryKeyRef = useRef<string>("");
 
-export default function HomeClient() {
-  const { baseDisplayedItems, uiPhase, loadProducts, resetProducts } =
-    useProductLoader();
-
-  const searchParams = useSearchParams();
-  const dispatch = useDispatch<AppDispatch>();
+  const [isProductNavigating, setIsProductNavigating] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
 
   const { activeIndex } = useSelector((state: RootState) => state.category);
   const { ratings, favorites, sort } = useSelector(
     (state: RootState) => state.productMeta,
   );
+  const isRehydrated = useSelector(
+    (state: RootState & { _persist?: { rehydrated?: boolean } }) =>
+      state._persist?.rehydrated ?? false,
+  );
 
-  const [isProductNavigating, setIsProductNavigating] = useState(false);
-  const [displayedItems, setDisplayedItems] = useState<UIItem[]>([]);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [prevSortDir, setPrevSortDir] = useState(sort.dir);
-  const [prevSortBy, setPrevSortBy] = useState(sort.by);
-  const [searchValue, setSearchValue] = useState("");
-
-  const [currentPage, setCurrentPage] = useState(1);
+  const favoritesRef = useRef(favorites);
+  favoritesRef.current = favorites;
 
   const { t } = useTranslate();
-  const pathname = usePathname();
 
   const categoryKey = categories[activeIndex]?.key as CategoryKey | undefined;
-  const { nothingFound } = t.product;
+  const isFavoritesMode = sort.by === "favorites";
 
-  const isLoadingRef = useRef(false);
-  const lastCategoryRef = useRef<string | undefined>(undefined);
-  const lastSearchRef = useRef<string>("");
+  const { baseDisplayedItems, uiPhase, loadProducts, resetProducts } =
+    useProductLoader();
 
-  const loadProductsStable = useCallback(async () => {
-    if (!categoryKey) return;
-    if (isLoadingRef.current) return;
-    if (
-      lastCategoryRef.current === categoryKey &&
-      lastSearchRef.current === searchValue
-    ) {
-      return;
-    }
-
-    isLoadingRef.current = true;
-    lastCategoryRef.current = categoryKey;
-    lastSearchRef.current = searchValue;
-
-    try {
-      setCurrentPage(1); // При смене категории/поиска сбрасываем на 1 страницу
-      setDisplayedItems([]);
-      await loadProducts(categoryKey, searchValue);
-    } catch (e: any) {
-      console.error("Load error:", e);
-      resetProducts();
-      setDisplayedItems([]);
-    } finally {
-      isLoadingRef.current = false;
-    }
-  }, [categoryKey, searchValue, loadProducts, resetProducts]);
-
-  useEffect(() => {
-    if (!categoryKey) return;
-    const timer = setTimeout(() => loadProductsStable(), 100);
-    return () => clearTimeout(timer);
-  }, [categoryKey, searchValue, loadProductsStable]);
-
-  useEffect(() => {
-    if (uiPhase !== "ready" || !baseDisplayedItems.length) return;
-
-    if (displayedItems.length === 0) {
-      let animated: UIItem[];
-
-      if (sort.by === "favorites") {
-        const favSet = new Set(favorites);
-        const favItems = baseDisplayedItems.filter((it) =>
-          favSet.has(it.instanceId!),
-        );
-        animated =
-          favItems.length === 0
-            ? []
-            : sortItemsWithAnimation(favItems, sort, ratings, favorites);
-      } else if (sort.by === "default") {
-        animated = baseDisplayedItems.map((item) => ({
-          ...item,
-          _justAdded: false,
-        }));
-      } else {
-        animated = sortItemsWithAnimation(
-          baseDisplayedItems,
-          sort,
-          ratings,
-          favorites,
-        );
-      }
-
-      setDisplayedItems(animated);
-      setPrevSortBy(sort.by);
-      setPrevSortDir(sort.dir);
-      return;
-    }
-
-    const sortKey = `${sort.by}-${sort.dir}`;
-    const prevSortKey = `${prevSortBy}-${prevSortDir}`;
-
-    if (sortKey === prevSortKey) return;
-
-    let newItems: UIItem[];
-
-    if (sort.by === "favorites") {
-      const favSet = new Set(favorites);
-      const favItems = baseDisplayedItems.filter((it) =>
-        favSet.has(it.instanceId!),
-      );
-      newItems =
-        favItems.length === 0
-          ? []
-          : sortItemsWithAnimation(favItems, sort, ratings, favorites);
-    } else if (sort.by === "default") {
-      newItems = baseDisplayedItems.map((item) => ({
-        ...item,
-        _justAdded: false,
-      }));
-    } else {
-      newItems = sortItemsWithAnimation(
-        baseDisplayedItems,
-        sort,
-        ratings,
-        favorites,
-      );
-    }
-
-    setDisplayedItems(newItems);
-    setPrevSortBy(sort.by);
-    setPrevSortDir(sort.dir);
-  }, [
-    uiPhase,
+  const { displayedItems, handleRemoveFromFavorites } = useDisplayedItems({
     baseDisplayedItems,
-    sort.by,
-    sort.dir,
+    uiPhase,
+    sort,
     ratings,
     favorites,
-    displayedItems.length,
-  ]);
+  });
 
-  useEffect(() => {
-    if (uiPhase === "loading" && baseDisplayedItems.length === 0) {
-      setDisplayedItems([]);
-    }
-  }, [uiPhase, baseDisplayedItems.length]);
+  const {
+    currentPage,
+    displayedPage,
+    paginationPhase,
+    setPaginationPhase,
+    resetPageImmediately,
+    handlePageChange,
+    handleExitComplete,
+    handleEnterComplete,
+  } = useHomePagination(foodSectionRef);
 
-  const handleRemoveFromFavorites = useCallback((instanceId: string) => {
-    setDisplayedItems((prev) =>
-      prev.filter((item) => item.instanceId !== instanceId),
-    );
-  }, []);
-
-  useEffect(() => {
-    const navCategory = sessionStorage.getItem("navCategory");
-    if (navCategory === "__reset__") {
-      dispatch(setActiveCategory({ index: 0, key: "burgers" }));
-      sessionStorage.removeItem("navCategory");
-    } else if (navCategory) {
-      const foundIndex = categories.findIndex((c) => c.key === navCategory);
-      if (foundIndex !== -1) {
-        dispatch(setActiveCategory({ index: foundIndex, key: navCategory }));
-      }
-      sessionStorage.removeItem("navCategory");
-    }
-  }, []);
-
-  useEffect(() => {
-    setIsProductNavigating(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    const errorParam = searchParams.get("error");
-    if (errorParam === "EmailAlreadyRegistered") {
-      toast.error(t.toastTr.emailAlreadyRegisteredByPassword);
-      window.history.replaceState({}, "", "/");
-    }
-  }, [searchParams, t]);
+  const { handleSortChange } = useHomeSorting(
+    sort,
+    foodSectionRef,
+    resetPageImmediately,
+  );
 
   const totalPages = Math.ceil(displayedItems.length / ITEMS_PER_PAGE);
 
-  useEffect(() => {
-    if (currentPage > totalPages && totalPages > 0) {
-      setCurrentPage(1);
-    }
-  }, [currentPage, totalPages]);
+  useHomeUrlSync({
+    categoryKey,
+    searchValue,
+    isRehydrated,
+    currentPage,
+    totalPages,
+    setPaginationPhase,
+  });
+
+  useHomeInitialization({
+    setIsProductNavigating,
+    setPaginationPhase,
+    sortBy: sort.by,
+    sortDir: sort.dir,
+  });
+
+  const handleSearchValueChange = useCallback(
+    (nextValue: string) => {
+      if (nextValue.trim() !== "" && sort.by === "favorites") {
+        handleSortChange({ by: "default", dir: "desc" });
+      }
+      setSearchValue(nextValue);
+    },
+    [sort.by, handleSortChange],
+  );
 
   const paginatedItems = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    if (searchValue.trim() || isFavoritesMode) return displayedItems;
+    const startIndex = (displayedPage - 1) * ITEMS_PER_PAGE;
     return displayedItems.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [displayedItems, currentPage]);
+  }, [displayedItems, displayedPage, searchValue, isFavoritesMode]);
 
-  const showOverlay = uiPhase === "loading";
+  const currentQueryKey = isFavoritesMode
+    ? "mode:favorites"
+    : `cat:${categoryKey ?? ""}|search:${searchValue}`;
+
+  // Загружаем все избранные товары по ID или товары текущей категории / поискового запроса
+  useEffect(() => {
+    if (!categoryKey) return;
+    if (isFavoritesMode && searchValue.trim() !== "") return;
+    if (lastQueryKeyRef.current === currentQueryKey) return;
+
+    lastQueryKeyRef.current = currentQueryKey;
+
+    const load = async () => {
+      try {
+        if (isFavoritesMode) {
+          await loadProducts(undefined, undefined, favoritesRef.current);
+        } else {
+          await loadProducts(categoryKey, searchValue);
+        }
+      } catch (e) {
+        console.error("Load error:", e);
+        resetProducts();
+      }
+    };
+
+    load();
+  }, [
+    categoryKey,
+    searchValue,
+    isFavoritesMode,
+    currentQueryKey,
+    loadProducts,
+    resetProducts,
+  ]);
+
+  const isPendingQueryChange =
+    Boolean(categoryKey) &&
+    !(isFavoritesMode && searchValue.trim() !== "") &&
+    lastQueryKeyRef.current !== currentQueryKey;
+
+  const effectiveUiPhase = isPendingQueryChange ? "loading" : uiPhase;
+  const showOverlay = effectiveUiPhase === "loading";
 
   return (
     <>
       <HeroSection />
       <HomeContent
         displayedItems={paginatedItems}
-        uiPhase={uiPhase}
+        uiPhase={effectiveUiPhase}
         sortBy={sort.by}
         sortDir={sort.dir}
-        nothingFoundText={nothingFound}
+        nothingFoundText={t.product.nothingFound}
         searchValue={searchValue}
         isSearchOpen={isSearchOpen}
-        setSearchValue={setSearchValue}
+        setSearchValue={handleSearchValueChange}
         onSearchToggle={setIsSearchOpen}
         onRemoveFromFavorites={handleRemoveFromFavorites}
-        handleSortChange={(next) => dispatch(setSort(next))}
+        handleSortChange={handleSortChange}
         isProductNavigating={isProductNavigating}
         onProductNavigate={() => setIsProductNavigating(true)}
-        currentPage={currentPage}
         totalPages={totalPages}
-        onPageChange={setCurrentPage}
+        onPageChange={handlePageChange}
+        sectionRef={foodSectionRef}
+        paginationPhase={paginationPhase}
+        onExitComplete={handleExitComplete}
+        onEnterComplete={handleEnterComplete}
+        currentPage={displayedPage}
       />
       {showOverlay && (
         <>
@@ -254,4 +190,6 @@ export default function HomeClient() {
       )}
     </>
   );
-}
+};
+
+export default HomeClient;

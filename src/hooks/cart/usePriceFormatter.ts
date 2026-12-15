@@ -1,17 +1,18 @@
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 
-import { useExchangeRate } from "../common/useExchangeRate";
+import { useExchangeRate } from "@/hooks/common/useExchangeRate";
 
-import { PriceData, FormattedPrice } from "@/types/hooks/use-price-formatter";
+import type { CurrencyCode } from "@/types/components/common/currency";
+import { FormattedPrice, PriceData } from "@/types/hooks/use-price-formatter";
 
 export const usePriceFormatter = () => {
   const currency = useSelector((state: RootState) => state.currency.currency);
-  const { rate, error: rateError } = useExchangeRate(currency);
   const activated = useSelector((state: RootState) => state.promo.activated);
+  const { rate, error: rateError } = useExchangeRate(currency);
 
-  const formatPrice = (value: number, currency: "rub" | "usd"): string => {
-    if (currency === "rub") {
+  const formatPrice = (value: number, targetCurrency: CurrencyCode): string => {
+    if (targetCurrency === "rub") {
       return `${Math.round(value)}₽`;
     }
     return `${(Math.round(value * 100) / 100).toFixed(2)}$`;
@@ -35,9 +36,8 @@ export const usePriceFormatter = () => {
       };
     }
 
-    // Для долларов - используем статичную цену только если есть ошибка
+    // Фолбэк на статичную цену в USD, если api недоступен
     if (rateError) {
-      // API недоступен - используем статичную цену из mockapi
       const staticPriceUSD = price_usd || 0;
       return {
         current: staticPriceUSD,
@@ -49,7 +49,6 @@ export const usePriceFormatter = () => {
       };
     }
 
-    // Если курс загружен - конвертируем
     if (rate && rate > 0) {
       const currentUSD = discountedPriceRub / rate;
       const oldUSD = discount > 0 ? price_rub / rate : null;
@@ -64,7 +63,7 @@ export const usePriceFormatter = () => {
       };
     }
 
-    // Загрузка курса - показываем цену в рублях
+    // Пока курс грузится, временно отдаём расчёт в рублях с флагом isLoading
     return {
       current: discountedPriceRub,
       old: discount > 0 ? price_rub : null,

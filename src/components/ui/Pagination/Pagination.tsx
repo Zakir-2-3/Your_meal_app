@@ -24,7 +24,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             currentPage === page ? "pagination__btn--active" : ""
           }`}
           onClick={() => onPageChange(page)}
-          aria-label={`Перейти на страницу ${page}`}
+          aria-label={`Go to page ${page}`}
         >
           {page}
         </button>

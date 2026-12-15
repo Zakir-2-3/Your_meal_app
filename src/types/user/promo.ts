@@ -1,12 +1,3 @@
-export type PromoCodeType = "default" | "custom";
-
-export interface PromoCodeItem {
-  code: string;
-  type: PromoCodeType;
-  description: string;
-  isActive?: boolean;
-}
-
 export interface PromoSectionProps {
   translations: {
     promoCodeLabel: string;

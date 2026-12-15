@@ -1,22 +1,27 @@
+const EMAIL_TEXTS = {
+  ru: {
+    title: "Восстановление пароля для",
+    subtitle: "Не волнуйтесь, с каждым бывает 🧠🔒",
+    codeTitle: "Вот ваш код для сброса пароля:",
+    valid10min:
+      "Код действителен в течение 10 минут. Если вы не запрашивали восстановление — просто проигнорируйте это письмо.",
+    rights: "Все права защищены.",
+  },
+  en: {
+    title: "Password recovery for",
+    subtitle: "Don't worry, it happens to everyone 🧠🔒",
+    codeTitle: "Here’s your password reset code:",
+    valid10min:
+      "The code is valid for 10 minutes. If you didn’t request a password reset, just ignore this email.",
+    rights: "All rights reserved.",
+  },
+};
+
 export const passwordRecoveryEmailTemplate = (
   code: string,
-  lang: "ru" | "en" = "ru"
+  lang: "ru" | "en" = "ru",
 ) => {
-  const isRu = lang === "ru";
-
-  const texts = {
-    title: isRu ? "Восстановление пароля для" : "Password recovery for",
-    subtitle: isRu
-      ? "Не волнуйтесь, с каждым бывает 🧠🔒"
-      : "Don't worry, it happens to everyone 🧠🔒",
-    codeTitle: isRu
-      ? "Вот ваш код для сброса пароля:"
-      : "Here’s your password reset code:",
-    valid10min: isRu
-      ? "Код действителен в течение 10 минут. Если вы не запрашивали восстановление — просто проигнорируйте это письмо."
-      : "The code is valid for 10 minutes. If you didn’t request a password reset, just ignore this email.",
-    rights: isRu ? "Все права защищены." : "All rights reserved.",
-  };
+  const texts = EMAIL_TEXTS[lang];
 
   return `
   <table
@@ -54,13 +59,9 @@ export const passwordRecoveryEmailTemplate = (
                   </td>
                   <td valign="middle" style="color: #fff">
                     <h1 style="margin: 0; font-size: 24px; color: #fff;">
-                      ${
-                        texts.title
-                      } <span style="color: #ff5c00;">YourMeal</span>
+                      ${texts.title} <span style="color: #ff5c00;">YourMeal</span>
                     </h1>
-                    <p style="margin-top: 10px; font-size: 16px;">${
-                      texts.subtitle
-                    }</p>
+                    <p style="margin-top: 10px; font-size: 16px;">${texts.subtitle}</p>
                   </td>
                 </tr>
               </table>

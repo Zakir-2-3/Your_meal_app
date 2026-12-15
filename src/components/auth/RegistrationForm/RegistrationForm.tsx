@@ -1,31 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-
+import { useRef } from "react";
 import Image from "next/image";
-import { useSession } from "next-auth/react";
-import { usePathname } from "next/navigation";
 
-import { toast } from "react-toastify";
 import { FormProvider } from "react-hook-form";
 
-import { useSelector, useDispatch } from "react-redux";
-import { AppDispatch, RootState } from "@/store/store";
-import { setItems } from "@/store/slices/cartSlice";
-import { setAuthStatus, setEmail } from "@/store/slices/userSlice";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store/store";
 
-import { useTranslate } from "@/hooks/app/useTranslate";
-import { useUserDataLoader } from "@/hooks/auth/useUserDataLoader";
-import { useRegistrationUI } from "@/hooks/auth/useRegistrationUI";
+import { useRegistrationFormLogic } from "@/hooks/auth/useRegistrationFormLogic";
 import { useRegistrationLogic } from "@/hooks/auth/useRegistrationLogic";
+import { useRegistrationUI } from "@/hooks/auth/useRegistrationUI";
+import { useUserDataLoader } from "@/hooks/auth/useUserDataLoader";
+import { useTranslate } from "@/hooks/app/useTranslate";
 
-import VerifyCodeForm from "../VerifyCodeForm/VerifyCodeForm";
-import GoogleSignInButton from "../GoogleSignInButton/GoogleSignInButton";
-import SignInOrSignUpForm from "../SignInOrSignUpForm/SignInOrSignUpForm";
 import ForgotPasswordForm from "../ForgotPasswordForm/ForgotPasswordForm";
+import GoogleSignInButton from "../GoogleSignInButton/GoogleSignInButton";
 import SetNewPasswordForm from "../SetNewPasswordForm/SetNewPasswordForm";
-
-import { syncUserMetaIfAuth } from "@/utils/user/syncUserMeta";
+import SignInOrSignUpForm from "../SignInOrSignUpForm/SignInOrSignUpForm";
+import VerifyCodeForm from "../VerifyCodeForm/VerifyCodeForm";
 
 import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
 
@@ -35,13 +28,10 @@ import "./RegistrationForm.scss";
 
 const RegistrationForm = () => {
   const { t } = useTranslate();
+  const geoCity = useSelector((state: RootState) => state.user.geoCity);
 
   const { loadUserData } = useUserDataLoader();
   const ui = useRegistrationUI();
-
-  const dispatch = useDispatch<AppDispatch>();
-
-  const geoCity = useSelector((state: RootState) => state.user.geoCity);
 
   const logic = useRegistrationLogic({
     loadUserData,
@@ -60,95 +50,105 @@ const RegistrationForm = () => {
     },
   });
 
-  const { data: session } = useSession();
-  const isGoogleUser = session?.user?.image?.includes("googleusercontent");
-  const isAuth = useSelector((state: RootState) => state.user.isAuth);
-  const pathname = usePathname();
-  const formRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    ui.handleCloseForm();
-  }, [pathname, ui.handleCloseForm]);
-
-  useEffect(() => {
-    if (ui.isFormOpen) {
-      logic.methods.reset();
-    }
-  }, [ui.isFormOpen, logic.methods]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("error") === "EmailAlreadyRegistered") {
-      toast.error("Этот email уже зарегистрирован");
-      // Убираем параметр из URL, чтобы тост не показывался повторно
-      const url = new URL(window.location.href);
-      url.searchParams.delete("error");
-      window.history.replaceState({}, "", url.toString());
-    }
-  }, []);
-
-  useEffect(() => {
-    if (
-      sessionStorage.getItem("__sign_out_in_progress") === "true" ||
-      sessionStorage.getItem("__account_deleting") === "true" ||
-      localStorage.getItem("hasSignedOut") === "true"
-    ) {
-      return;
-    }
-
-    if (session?.user?.email && isGoogleUser && !isAuth) {
-      const savedCart = JSON.parse(
-        sessionStorage.getItem("googleAuthCart") || "[]",
-      );
-
-      if (savedCart.length > 0) {
-        dispatch(setItems(savedCart));
-        sessionStorage.removeItem("googleAuthCart");
-      }
-
-      dispatch(syncUserMetaIfAuth());
-      ui.handleCloseForm();
-    }
-  }, [session, isGoogleUser, isAuth, dispatch, loadUserData]);
-
-  const handleOverlayClick = () => {
-    if (ui.closing) return;
-    if (ui.step !== "form" || ui.forgotMode) return;
-
-    const values = logic.methods.getValues();
-    const isEmpty = !values.name && !values.email && !values.password;
-
-    if (isEmpty) {
-      ui.handleCloseForm();
-    }
-  };
-
-  const handleSetNewPasswordSubmit = async (data: { password: string }) => {
-    const res = await fetch("/api/auth/reset-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: ui.localEmail,
-        password: data.password,
-      }),
+  const { handleOverlayClick, handleSetNewPasswordSubmit } =
+    useRegistrationFormLogic({
+      ui,
+      logic,
+      loadUserData,
     });
 
-    const result = await res.json();
-
-    if (!res.ok) {
-      toast.error(result.message || t.toastTr.passwordResetError);
-      return;
-    }
-
-    toast.success(t.toastTr.passwordUpdated);
-    dispatch(setAuthStatus(true));
-    dispatch(setEmail(ui.localEmail));
-    await loadUserData(ui.localEmail);
-    ui.handleCloseForm();
-    dispatch(syncUserMetaIfAuth());
-  };
+  const formRef = useRef<HTMLDivElement>(null);
 
   if (!ui.isFormOpen && !ui.closing) return null;
+
+  const getTitle = () => {
+    if (ui.step === "verify") return t.regForm.title4;
+    if (ui.step === "set-new-password" || ui.forgotMode) {
+      return t.regForm.title3;
+    }
+    return ui.isSignUpMode ? t.regForm.title1 : t.regForm.title2;
+  };
+
+  const renderStepContent = () => {
+    if (ui.step === "form" && ui.forgotMode) {
+      return (
+        <ForgotPasswordForm
+          onBack={ui.exitForgotMode}
+          loadUserData={loadUserData}
+          onCompleteReset={(email: string) => {
+            ui.setLocalEmail(email);
+            ui.setIsSignUpMode(false);
+            ui.setForgotMode(false);
+            ui.setStep("form");
+          }}
+        />
+      );
+    }
+
+    if (ui.step === "form") {
+      return (
+        <FormProvider {...logic.methods}>
+          <SignInOrSignUpForm
+            isSignUpMode={ui.isSignUpMode}
+            setIsSignUpMode={ui.setIsSignUpMode}
+            setStep={ui.setStep}
+            setForgotMode={ui.setForgotMode}
+            setForgotModeOrigin={ui.setForgotModeOrigin}
+            resetForm={logic.methods.reset}
+            passwordError={ui.passwordError}
+            setPasswordError={ui.setPasswordError}
+            errors={logic.methods.formState.errors}
+            register={logic.methods.register}
+            showPassword={ui.showPassword}
+            togglePassword={ui.togglePassword}
+            onForgotPassword={() => {
+              logic.methods.reset();
+              ui.enterForgotMode(ui.isSignUpMode ? "sign-up" : "sign-in");
+            }}
+            onSwitchMode={ui.switchMode}
+            onSubmit={logic.methods.handleSubmit(logic.handleSubmitForm)}
+            isSubmitting={logic.isSubmitting}
+          />
+        </FormProvider>
+      );
+    }
+
+    if (ui.step === "verify") {
+      return (
+        <FormProvider {...logic.verifyMethods}>
+          <VerifyCodeForm
+            canResend={logic.canResend}
+            attempts={logic.attempts}
+            formatTime={logic.formatTime}
+            startTimer={logic.startTimer}
+            onSubmit={logic.verifyMethods.handleSubmit(
+              logic.handleVerifySubmit,
+            )}
+            setAttempts={logic.setAttempts}
+            onBack={() => {
+              ui.setStep("form");
+              logic.methods.reset();
+              logic.verifyMethods.reset();
+            }}
+            email={ui.localEmail}
+            name={ui.localName}
+            password={ui.localPassword}
+          />
+        </FormProvider>
+      );
+    }
+
+    if (ui.step === "set-new-password") {
+      return (
+        <SetNewPasswordForm
+          email={ui.localEmail}
+          onSubmit={handleSetNewPasswordSubmit}
+        />
+      );
+    }
+
+    return null;
+  };
 
   return (
     <>
@@ -172,80 +172,9 @@ const RegistrationForm = () => {
         </div>
 
         <div className="registration-form__content">
-          <h2 className="registration-form__title">
-            {ui.step === "verify"
-              ? t.regForm.title4
-              : ui.step === "set-new-password"
-                ? t.regForm.title3
-                : ui.forgotMode
-                  ? t.regForm.title3
-                  : ui.isSignUpMode
-                    ? t.regForm.title1
-                    : t.regForm.title2}
-          </h2>
+          <h2 className="registration-form__title">{getTitle()}</h2>
 
-          {ui.step === "form" && ui.forgotMode ? (
-            <ForgotPasswordForm
-              onBack={ui.exitForgotMode}
-              loadUserData={loadUserData}
-              onCompleteReset={(email: string) => {
-                ui.setLocalEmail(email);
-                ui.setIsSignUpMode(false);
-                ui.setForgotMode(false);
-                ui.setStep("form");
-              }}
-            />
-          ) : ui.step === "form" ? (
-            <FormProvider {...logic.methods}>
-              <SignInOrSignUpForm
-                isSignUpMode={ui.isSignUpMode}
-                setIsSignUpMode={ui.setIsSignUpMode}
-                setStep={ui.setStep}
-                setForgotMode={ui.setForgotMode}
-                setForgotModeOrigin={ui.setForgotModeOrigin}
-                resetForm={logic.methods.reset}
-                passwordError={ui.passwordError}
-                setPasswordError={ui.setPasswordError}
-                errors={logic.methods.formState.errors}
-                register={logic.methods.register}
-                showPassword={ui.showPassword}
-                togglePassword={ui.togglePassword}
-                onForgotPassword={() => {
-                  logic.methods.reset();
-                  ui.enterForgotMode(ui.isSignUpMode ? "sign-up" : "sign-in");
-                }}
-                onSwitchMode={ui.switchMode}
-                onSubmit={logic.methods.handleSubmit(logic.handleSubmitForm)}
-                isSubmitting={logic.isSubmitting}
-              />
-            </FormProvider>
-          ) : ui.step === "verify" ? (
-            <FormProvider {...logic.verifyMethods}>
-              <VerifyCodeForm
-                canResend={logic.canResend}
-                attempts={logic.attempts}
-                formatTime={logic.formatTime}
-                startTimer={logic.startTimer}
-                onSubmit={logic.verifyMethods.handleSubmit(
-                  logic.handleVerifySubmit,
-                )}
-                setAttempts={logic.setAttempts}
-                onBack={() => {
-                  ui.setStep("form");
-                  logic.methods.reset();
-                  logic.verifyMethods.reset();
-                }}
-                email={ui.localEmail}
-                name={ui.localName}
-                password={ui.localPassword}
-              />
-            </FormProvider>
-          ) : ui.step === "set-new-password" ? (
-            <SetNewPasswordForm
-              email={ui.localEmail}
-              onSubmit={handleSetNewPasswordSubmit}
-            />
-          ) : null}
+          {renderStepContent()}
 
           {ui.step === "form" && !ui.forgotMode && (
             <GoogleSignInButton

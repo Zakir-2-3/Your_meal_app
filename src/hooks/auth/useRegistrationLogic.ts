@@ -1,56 +1,55 @@
 import { useCallback, useEffect, useState } from "react";
-
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 
 import { useDispatch } from "react-redux";
-import { AppDispatch } from "@/store/store";
+import type { AppDispatch } from "@/store/store";
 import {
+  activeRegForm,
   setAuthStatus,
   setEmail,
   setName,
-  activeRegForm,
 } from "@/store/slices/userSlice";
 
-import { useTranslate } from "@/hooks/app/useTranslate";
-import { useResendTimer } from "@/hooks/app/useResendTimer";
 import { useCleanupOnAuth } from "@/hooks/app/useCleanupOnAuth";
+import { useResendTimer } from "@/hooks/app/useResendTimer";
+import { useTranslate } from "@/hooks/app/useTranslate";
 
+import { processRegistrationResponse } from "@/utils/auth/processRegistrationResponse";
 import { syncUserMetaIfAuth } from "@/utils/user/syncUserMeta";
 
-import { RegForm } from "@/types/auth/user-data";
 import {
+  signInRequest,
+  signUpRequest,
+  verifyCodeRequest,
+} from "@/lib/api/authApi";
+
+import type {
+  AuthenticatedUser,
+  SignInErrorPayload,
   UseRegistrationLogicProps,
   UseRegistrationLogicReturn,
 } from "@/types/auth/registration";
+import type { RegForm } from "@/types/auth/user-data";
 
 export const useRegistrationLogic = ({
   loadUserData,
   ui,
 }: UseRegistrationLogicProps): UseRegistrationLogicReturn => {
+  const dispatch = useDispatch<AppDispatch>();
   const { t, lang } = useTranslate();
-
   const doCleanup = useCleanupOnAuth();
   const { canResend, startTimer, formatTime } = useResendTimer();
-
-  const dispatch = useDispatch<AppDispatch>();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attempts, setAttempts] = useState(0);
 
   const methods = useForm<RegForm>({ mode: "onChange" });
   const verifyMethods = useForm<{ code: string }>({ mode: "onChange" });
-
-  // При смене языка сбрасываем ошибки, чтобы сообщения обновились
-  useEffect(() => {
-    methods.clearErrors();
-    verifyMethods.clearErrors();
-  }, [lang, methods, verifyMethods]);
-
-  const { setError, reset } = methods;
+  const { setError } = methods;
 
   const handleSignInError = useCallback(
-    (errorData: any) => {
+    (errorData: SignInErrorPayload) => {
       if (errorData.code === "email_not_found") {
         toast.error(t.toastTr.userNotFound);
         setError("email", { type: "server", message: t.regForm.emailNotFound });
@@ -67,7 +66,7 @@ export const useRegistrationLogic = ({
   );
 
   const handleSuccessfulAuth = useCallback(
-    async (user: any) => {
+    async (user: AuthenticatedUser) => {
       dispatch(setAuthStatus(true));
       dispatch(setEmail(user.email));
       dispatch(setName(user.name));
@@ -81,109 +80,17 @@ export const useRegistrationLogic = ({
     [dispatch, loadUserData, doCleanup, t],
   );
 
-  const handleRegistrationResponse = useCallback(
-    async (data: RegForm, res: Response, result: any) => {
-      if (res.status === 429) {
-        toast.error(result.error || t.toastTr.tooManyAttemptsTryLater);
-        // Переходим на экран верификации, чтобы показать таймер
-        ui.setLocalEmail(data.email);
-        ui.setLocalName(data.name);
-        ui.setLocalPassword(data.password);
-        ui.setStep("verify");
-        if (result.blockedUntil) {
-          const remaining = Math.ceil(
-            (new Date(result.blockedUntil).getTime() - Date.now()) / 1000,
-          );
-          startTimer(remaining);
-        }
-        return;
-      }
-
-      if (res.status === 208) {
-        toast.info(result.message || t.toastTr.codeAlreadySent, {
-          autoClose: 5000,
-        });
-        ui.setLocalEmail(data.email);
-        ui.setLocalName(data.name);
-        ui.setLocalPassword(data.password);
-        dispatch(setName(data.name));
-        dispatch(setEmail(data.email));
-        ui.setStep("verify");
-
-        if (result.blockedUntil) {
-          const remaining = Math.ceil(
-            (new Date(result.blockedUntil).getTime() - Date.now()) / 1000,
-          );
-          startTimer(remaining);
-        }
-        return;
-      }
-
-      if (result.error === "USER_CHECK_ERROR") {
-        toast.error(t.toastTr.userCheckError);
-        return;
-      }
-      if (result.error === "VERIFICATION_INSERT_ERROR") {
-        toast.error(t.toastTr.verificationInsertError);
-        return;
-      }
-
-      if (result.error === "EMAIL_SEND_FAILED") {
-        toast.error(t.toastTr.emailSendFailed);
-        return;
-      }
-
-      if (!res.ok) {
-        if (result.error === "RESEND_ERROR") {
-          toast.error(t.toastTr.resendError);
-          return;
-        }
-        if (result.error === "VERIFICATION_UPDATE_ERROR") {
-          toast.error(t.toastTr.verificationUpdateError);
-          return;
-        }
-        toast.error(result.error || result.message || t.toastTr.codeSendError);
-        return;
-      }
-
-      toast.success(result.message || t.toastTr.codeSent);
-      ui.setLocalEmail(data.email);
-      ui.setLocalName(data.name);
-      ui.setLocalPassword(data.password);
-      dispatch(setName(data.name));
-      dispatch(setEmail(data.email));
-      ui.setStep("verify");
-      doCleanup();
-
-      if (result.blockedUntil) {
-        const remaining = Math.ceil(
-          (new Date(result.blockedUntil).getTime() - Date.now()) / 1000,
-        );
-        startTimer(remaining);
-      } else {
-        startTimer(10);
-      }
-    },
-    [t, startTimer, ui, dispatch, doCleanup],
-  );
-
   const handleSignIn = useCallback(
     async (data: RegForm) => {
       setIsSubmitting(true);
       try {
-        const res = await fetch("/api/auth/sign-in", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: data.email, password: data.password }),
-        });
-
+        const res = await signInRequest(data.email, data.password);
         if (!res.ok) {
-          const errorData = await res.json();
+          const errorData: SignInErrorPayload = await res.json();
           handleSignInError(errorData);
           return;
         }
-
-        const user = await res.json();
+        const user: AuthenticatedUser = await res.json();
         await handleSuccessfulAuth(user);
       } catch {
         toast.error(t.toastTr.signInOrServerError);
@@ -198,35 +105,33 @@ export const useRegistrationLogic = ({
     async (data: RegForm) => {
       setIsSubmitting(true);
       try {
-        // Просто отправляем запрос на регистрацию
-        const res = await fetch("/api/auth/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...data,
-            city: ui.geoCity || localStorage.getItem("city") || "",
-            lang,
-          }),
-        });
-
+        const city = ui.geoCity || localStorage.getItem("city") || "";
+        const res = await signUpRequest(data, city, lang);
         const result = await res.json();
-        await handleRegistrationResponse(data, res, result);
+
+        await processRegistrationResponse({
+          data,
+          res,
+          result,
+          t,
+          ui,
+          dispatch,
+          startTimer,
+          onSuccess: doCleanup,
+        });
       } catch {
         toast.error(t.toastTr.registrationError);
       } finally {
         setIsSubmitting(false);
       }
     },
-    [t, ui, lang, reset, handleRegistrationResponse],
+    [t, ui, lang, dispatch, startTimer, doCleanup],
   );
 
   const handleSubmitForm = useCallback(
     async (data: RegForm) => {
-      if (ui.isSignUpMode) {
-        await handleSignUp(data);
-      } else {
-        await handleSignIn(data);
-      }
+      if (ui.isSignUpMode) await handleSignUp(data);
+      else await handleSignIn(data);
     },
     [ui.isSignUpMode, handleSignUp, handleSignIn],
   );
@@ -235,15 +140,8 @@ export const useRegistrationLogic = ({
     async ({ code }: { code: string }) => {
       setIsSubmitting(true);
       try {
-        const res = await fetch("/api/auth/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: ui.localEmail,
-            code: String(code),
-            city: ui.geoCity || localStorage.getItem("city") || "",
-          }),
-        });
+        const city = ui.geoCity || localStorage.getItem("city") || "";
+        const res = await verifyCodeRequest(ui.localEmail, String(code), city);
 
         if (!res.ok) {
           const result = await res.json();
@@ -257,6 +155,8 @@ export const useRegistrationLogic = ({
 
         toast.success(t.toastTr.successfulRegistration);
         dispatch(setAuthStatus(true));
+        dispatch(setEmail(ui.localEmail));
+        if (ui.localName) dispatch(setName(ui.localName));
         localStorage.removeItem("hasSignedOut");
         await loadUserData(ui.localEmail);
         dispatch(activeRegForm(false));
@@ -267,8 +167,14 @@ export const useRegistrationLogic = ({
         setIsSubmitting(false);
       }
     },
-    [ui.localEmail, ui.geoCity, t, dispatch, loadUserData],
+    [ui.localEmail, ui.localName, ui.geoCity, t, dispatch, loadUserData],
   );
+
+  // Сбрасываем ошибки валидации при смене языка, чтобы тексты ошибок обновились
+  useEffect(() => {
+    methods.clearErrors();
+    verifyMethods.clearErrors();
+  }, [lang, methods, verifyMethods]);
 
   return {
     methods,

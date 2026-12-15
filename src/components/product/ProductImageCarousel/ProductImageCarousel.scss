@@ -14,8 +14,11 @@
 
   &__slide {
     flex: 0 0 170px;
+    aspect-ratio: 1 / 1;
     position: relative;
     margin: 0 30px;
+    border-radius: 16px;
+    overflow: hidden;
     &:hover {
       cursor: grab;
     }
@@ -24,11 +27,20 @@
     }
   }
 
+  &__blur {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-color: #f0f0f0;
+    filter: blur(5px);
+    z-index: 0;
+  }
+
   &__image {
-    width: 100%;
-    height: auto;
-    border-radius: 16px;
     object-fit: cover;
+    transition: opacity 400ms ease;
+    z-index: 1;
   }
 
   &__button {

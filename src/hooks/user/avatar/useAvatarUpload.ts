@@ -1,5 +1,6 @@
-import { useImageCrop } from "./useImageCrop";
 import { useTranslate } from "@/hooks/app/useTranslate";
+
+import { useImageCrop } from "./useImageCrop";
 import { useSupabaseUpload } from "./useSupabaseUpload";
 import { useDropzoneHandler } from "./useDropzoneHandler";
 
@@ -25,7 +26,6 @@ export const useAvatarUpload = ({ email, onClose }: UseAvatarUploadProps) => {
     });
   };
 
-  // Открыть окно выбора файла (старая картинка заменится автоматически при выборе)
   const changeImage = () => {
     dropzone.open();
   };

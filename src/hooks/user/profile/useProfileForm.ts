@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { toast } from "react-toastify";
 
 import { setName } from "@/store/slices/userSlice";
 
-import { supabase } from "@/lib/supabase/supabaseClient";
+import { changePasswordRequest } from "@/lib/api/authApi";
+import { checkUserUpdatesRequest, updateUserRequest } from "@/lib/api/userApi";
 
 import { UserFormData } from "@/types/user/form";
 import {
@@ -28,31 +29,13 @@ export const useProfileForm = ({
   );
   const [isChecking, setIsChecking] = useState(false);
 
-  // Эффект для watch (очистка ошибок при изменении)
-  useEffect(() => {
-    const subscription = watch(({ name }) => {
-      if (name === "newPassword") {
-        trigger("repeatPassword");
-        setPasswordSameError("");
-      }
-      if (name === "name") {
-        setNameSameError("");
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [watch, trigger]);
-
   const handleProfileSubmit = async (
     data: UserFormData,
     dirtyFields: Partial<Record<keyof UserFormData, boolean>>,
   ) => {
-    // Проверка паролей
-    if (data.newPassword && data.newPassword !== data.repeatPassword) {
-      return;
-    }
+    if (data.newPassword && data.newPassword !== data.repeatPassword) return;
 
-    // Проверка: не те ли данные уже выдавали совпадение
+    // Не дёргаем сервер повторно, если пользователь пытается отправить те же дубликаты
     if (
       nameSameError &&
       lastCheckedName === data.name.trim() &&
@@ -60,7 +43,6 @@ export const useProfileForm = ({
     ) {
       return;
     }
-
     if (
       passwordSameError &&
       lastCheckedPassword === data.newPassword &&
@@ -75,23 +57,15 @@ export const useProfileForm = ({
     }
 
     setIsChecking(true);
-
     try {
-      // Проверка уникальности на сервере
-      const checkRes = await fetch("/api/user/check-updates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          newName: data.name.trim(),
-          newPassword: data.newPassword || "",
-        }),
-      });
-
+      const checkRes = await checkUserUpdatesRequest(
+        email,
+        data.name.trim(),
+        data.newPassword || "",
+      );
       if (!checkRes.ok) throw new Error("Data validation error");
 
       const checkData = await checkRes.json();
-
       const nameSame = checkData.nameSame && data.name.trim() !== "";
       const passwordSame = checkData.passwordSame && data.newPassword !== "";
 
@@ -103,24 +77,15 @@ export const useProfileForm = ({
       setLastCheckedName(data.name.trim());
       setLastCheckedPassword(data.newPassword);
 
-      // Если есть совпадения, то не сохраняем
-      if (nameSame || passwordSame) {
-        setIsChecking(false);
-        return;
-      }
+      if (nameSame || passwordSame) return;
 
       let updated = false;
 
-      // Обновление имени в Supabase и Redux
       if (dirtyFields.name && data.name.trim()) {
-        const { error: updateError } = await supabase
-          .from("users")
-          .update({ name: data.name.trim() })
-          .eq("email", email);
+        const res = await updateUserRequest({ email, name: data.name.trim() });
 
-        if (updateError) {
+        if (!res.ok) {
           toast.error(translations.nameUpdateFailed);
-          console.error(updateError.message);
           return;
         }
 
@@ -128,19 +93,12 @@ export const useProfileForm = ({
         updated = true;
       }
 
-      // Смена пароля
       if (data.newPassword) {
         try {
-          const res = await fetch("/api/auth/change-password", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, newPassword: data.newPassword }),
-          });
-
+          const res = await changePasswordRequest(email, data.newPassword);
           const result = await res.json();
 
           if (!res.ok) {
-            // Проверяем код ошибки
             if (result.error === "PASSWORD_SAME_AS_CURRENT") {
               toast.error(translations.passwordSameAsCurrentError);
             } else {
@@ -148,7 +106,6 @@ export const useProfileForm = ({
             }
             return;
           }
-
           updated = true;
         } catch (err) {
           console.error(err);
@@ -157,7 +114,6 @@ export const useProfileForm = ({
         }
       }
 
-      // Успешное обновление
       if (updated) {
         toast.success(translations.dataUpdatedSuccess);
         reset({
@@ -176,6 +132,21 @@ export const useProfileForm = ({
       setIsChecking(false);
     }
   };
+
+  // Сбрасываем серверные ошибки совпадения при редактировании соответствующих полей
+  useEffect(() => {
+    const subscription = watch(({ name }) => {
+      if (name === "newPassword") {
+        trigger("repeatPassword");
+        setPasswordSameError("");
+      }
+      if (name === "name") {
+        setNameSameError("");
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [watch, trigger]);
 
   return {
     nameSameError,
