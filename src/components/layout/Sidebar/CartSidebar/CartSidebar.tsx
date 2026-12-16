@@ -13,7 +13,7 @@ import { useCartSidebar } from "@/hooks/layout/useCartSidebar";
 import DeliveryLink from "../../DeliveryLink/DeliveryLink";
 import CartSidebarItem from "../CartSidebarItem/CartSidebarItem";
 
-import CartSidebarItemSkeleton from "@/UI/skeletons/CartSidebarItemSkeleton";
+import CartSidebarItemSkeleton from "@/ui/skeletons/CartSidebarItemSkeleton";
 
 import "./CartSidebar.scss";
 

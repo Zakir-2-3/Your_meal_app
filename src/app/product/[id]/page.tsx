@@ -2,8 +2,8 @@ import { Suspense } from "react";
 
 import ProductData from "./ProductData";
 
-import ProductPageSkeleton from "@/UI/skeletons/ProductPageSkeleton";
-import LoadingSpinner from "@/UI/loaders/LoadingSpinner";
+import ProductPageSkeleton from "@/ui/skeletons/ProductPageSkeleton";
+import LoadingSpinner from "@/ui/loaders/LoadingSpinner";
 
 // Включаем ISR: страница будет кэшироваться на 60 секунд
 export const revalidate = 60;

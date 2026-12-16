@@ -2,18 +2,9 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 
 import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
-import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
-
-const STALE_CODES_TTL_MS = 2 * 60 * 60 * 1000; // 2 часа
 
 export async function POST(req: Request) {
   try {
-    await cleanupOldUsers();
-    await supabaseAdmin
-      .from("VerificationCode")
-      .delete()
-      .lt("createdAt", new Date(Date.now() - STALE_CODES_TTL_MS).toISOString());
-
     const { email, password } = await req.json();
 
     if (!email || !password) {

@@ -10,8 +10,8 @@ import { formatName } from "@/utils/auth/formatName";
 import { formatEmail } from "@/utils/auth/formatEmail";
 import { createValidationRules } from "@/utils/auth/validationRules";
 
-import FormField from "@/UI/inputs/FormField";
-import TogglePasswordButton from "@/UI/inputs/TogglePasswordButton";
+import FormField from "@/ui/inputs/FormField";
+import TogglePasswordButton from "@/ui/inputs/TogglePasswordButton";
 
 import { Props } from "@/types/components/auth/sign-in-or-sign-up-form";
 

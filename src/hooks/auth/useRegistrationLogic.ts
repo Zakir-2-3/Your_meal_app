@@ -11,7 +11,6 @@ import {
   setName,
 } from "@/store/slices/userSlice";
 
-import { useCleanupOnAuth } from "@/hooks/app/useCleanupOnAuth";
 import { useResendTimer } from "@/hooks/app/useResendTimer";
 import { useTranslate } from "@/hooks/app/useTranslate";
 
@@ -38,7 +37,6 @@ export const useRegistrationLogic = ({
 }: UseRegistrationLogicProps): UseRegistrationLogicReturn => {
   const dispatch = useDispatch<AppDispatch>();
   const { t, lang } = useTranslate();
-  const doCleanup = useCleanupOnAuth();
   const { canResend, startTimer, formatTime } = useResendTimer();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,12 +70,11 @@ export const useRegistrationLogic = ({
       dispatch(setName(user.name));
       localStorage.removeItem("hasSignedOut");
       await loadUserData(user.email);
-      doCleanup();
       toast.success(t.toastTr.signInSuccess);
       dispatch(activeRegForm(false));
       dispatch(syncUserMetaIfAuth());
     },
-    [dispatch, loadUserData, doCleanup, t],
+    [dispatch, loadUserData, t],
   );
 
   const handleSignIn = useCallback(
@@ -117,7 +114,6 @@ export const useRegistrationLogic = ({
           ui,
           dispatch,
           startTimer,
-          onSuccess: doCleanup,
         });
       } catch {
         toast.error(t.toastTr.registrationError);
@@ -125,7 +121,7 @@ export const useRegistrationLogic = ({
         setIsSubmitting(false);
       }
     },
-    [t, ui, lang, dispatch, startTimer, doCleanup],
+    [t, ui, lang, dispatch, startTimer],
   );
 
   const handleSubmitForm = useCallback(
@@ -186,7 +182,6 @@ export const useRegistrationLogic = ({
     formatTime,
     attempts,
     setAttempts,
-    doCleanup,
     t,
     isSubmitting,
   };

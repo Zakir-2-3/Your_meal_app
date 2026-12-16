@@ -8,7 +8,7 @@ import { clearTips } from "@/store/slices/tipsSlice";
 import { useTranslate } from "@/hooks/app/useTranslate";
 import { usePriceFormatter } from "@/hooks/cart/usePriceFormatter";
 
-import TotalPriceItemListSkeleton from "@/UI/skeletons/TotalPriceItemListSkeleton";
+import TotalPriceItemListSkeleton from "@/ui/skeletons/TotalPriceItemListSkeleton";
 
 import { CartPageCheckProps } from "@/types/components/product/cart-page";
 

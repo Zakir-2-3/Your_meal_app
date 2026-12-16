@@ -2,12 +2,10 @@ import NextAuth, { type AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 
 import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
-import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
 
 import { AppJWT, AppSession } from "@/types/auth/next-auth";
 
 const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 дней
-const STALE_CODES_TTL_MS = 2 * 60 * 60 * 1000; // 2 часа
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -31,16 +29,6 @@ export const authOptions: AuthOptions = {
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider === "google" && user?.email) {
-        await cleanupOldUsers();
-
-        await supabaseAdmin
-          .from("VerificationCode")
-          .delete()
-          .lt(
-            "createdAt",
-            new Date(Date.now() - STALE_CODES_TTL_MS).toISOString(),
-          );
-
         const { data: existingUser } = await supabaseAdmin
           .from("users")
           .select("id, password")
@@ -57,7 +45,6 @@ export const authOptions: AuthOptions = {
 
     async jwt({ token, user, account }) {
       const appToken = token as AppJWT;
-      await cleanupOldUsers();
 
       // При первом входе через Google синхронизируем или создаём профиль в Supabase
       if (account && user?.email) {

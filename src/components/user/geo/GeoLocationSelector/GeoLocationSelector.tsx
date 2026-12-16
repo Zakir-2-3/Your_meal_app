@@ -2,7 +2,7 @@
 
 import { useGeoLocation } from "@/hooks/geo/useGeoLocation";
 
-import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
+import CloseButton from "@/ui/buttons/CloseButton/CloseButton";
 
 import locationIcon from "@/assets/icons/location-icon.svg?url";
 

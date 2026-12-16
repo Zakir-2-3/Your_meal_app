@@ -8,7 +8,7 @@ import ProfileForm from "@/components/user/profile/ProfileForm";
 import PromoSection from "@/components/user/promo/PromoSection";
 import NotFoundPage from "@/app/not-found";
 
-import LoadingSpinner from "@/UI/loaders/LoadingSpinner";
+import LoadingSpinner from "@/ui/loaders/LoadingSpinner";
 
 import { useUserPageLogic } from "@/hooks/user/profile/useUserPageLogic";
 

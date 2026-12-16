@@ -16,7 +16,7 @@ import { useHomeInitialization } from "@/hooks/home/useHomeInitialization";
 import HomeContent from "@/components/home/HomeContent";
 import HeroSection from "@/components/layout/HeroSection/HeroSection";
 
-import LoadingSpinner from "@/UI/loaders/LoadingSpinner";
+import LoadingSpinner from "@/ui/loaders/LoadingSpinner";
 
 import { ITEMS_PER_PAGE } from "@/constants/home/home";
 import { categories } from "@/constants/user/categories";

@@ -8,7 +8,6 @@ import { AppDispatch, RootState } from "@/store/store";
 import { setGoogleSignIn } from "@/store/slices/userSlice";
 
 import { useTranslate } from "@/hooks/app/useTranslate";
-import { useCleanupOnAuth } from "@/hooks/app/useCleanupOnAuth";
 
 import { GoogleSignInButtonProps } from "@/types/auth/registration";
 
@@ -22,7 +21,6 @@ const GoogleSignInButton = ({
 }: GoogleSignInButtonProps) => {
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslate();
-  const doCleanup = useCleanupOnAuth();
 
   const cart = useSelector((state: RootState) => state.cart.items);
   const [isLoading, setIsLoading] = useState(false);
@@ -40,7 +38,6 @@ const GoogleSignInButton = ({
 
       sessionStorage.setItem("googleAuthPending", "true");
 
-      doCleanup();
       onClose?.();
       dispatch(setGoogleSignIn(true));
 

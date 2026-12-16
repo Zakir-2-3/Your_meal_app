@@ -5,7 +5,7 @@ import { useTranslate } from "@/hooks/app/useTranslate";
 
 import { DEFAULT_PROMOS } from "@/constants/user/defaults";
 
-import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
+import CloseButton from "@/ui/buttons/CloseButton/CloseButton";
 
 import type { ActivePromosProps } from "@/types/user/promo";
 

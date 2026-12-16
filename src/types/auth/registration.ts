@@ -30,7 +30,6 @@ export interface UseRegistrationLogicReturn {
   formatTime: () => string;
   attempts: number;
   setAttempts: (attempts: number) => void;
-  doCleanup: () => void;
   t: any;
   isSubmitting: boolean;
 }

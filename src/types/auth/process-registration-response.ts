@@ -8,5 +8,4 @@ export interface ProcessResponseProps {
   ui: any;
   dispatch: any;
   startTimer: (seconds: number) => void;
-  onSuccess: () => void;
 }

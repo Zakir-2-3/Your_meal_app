@@ -16,8 +16,8 @@ import { useTranslate } from "@/hooks/app/useTranslate";
 import { useCartItems } from "@/hooks/cart/useCartItems";
 import { useCartCheckout } from "@/hooks/cart/useCartCheckout";
 
-import CartPageItemSkeleton from "@/UI/skeletons/CartPageItemSkeleton";
-import LoadingSpinner from "@/UI/loaders/LoadingSpinner";
+import CartPageItemSkeleton from "@/ui/skeletons/CartPageItemSkeleton";
+import LoadingSpinner from "@/ui/loaders/LoadingSpinner";
 
 import clearCartIcon from "@/assets/icons/clear-cart-icon.svg?url";
 import emptyCartImg from "@/assets/images/empty-cart-img.png";

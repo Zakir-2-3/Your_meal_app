@@ -3,7 +3,7 @@ import { useCodeStepLogic } from "@/hooks/auth/useCodeStepLogic";
 
 import CodeInput from "@/components/auth/CodeInput/CodeInput";
 
-import TogglePasswordButton from "@/UI/inputs/TogglePasswordButton";
+import TogglePasswordButton from "@/ui/inputs/TogglePasswordButton";
 
 import { CodeStepProps } from "@/types/components/auth/forgot-password-form";
 

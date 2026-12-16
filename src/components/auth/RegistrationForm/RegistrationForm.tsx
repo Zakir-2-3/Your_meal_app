@@ -20,7 +20,7 @@ import SetNewPasswordForm from "../SetNewPasswordForm/SetNewPasswordForm";
 import SignInOrSignUpForm from "../SignInOrSignUpForm/SignInOrSignUpForm";
 import VerifyCodeForm from "../VerifyCodeForm/VerifyCodeForm";
 
-import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
+import CloseButton from "@/ui/buttons/CloseButton/CloseButton";
 
 import notFoundImg from "@/assets/images/not-found-img.png";
 

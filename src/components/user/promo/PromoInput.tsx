@@ -4,7 +4,7 @@ import type { ChangeEvent } from "react";
 
 import { useTranslate } from "@/hooks/app/useTranslate";
 
-import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
+import CloseButton from "@/ui/buttons/CloseButton/CloseButton";
 
 import type { PromoInputProps } from "@/types/user/promo";
 

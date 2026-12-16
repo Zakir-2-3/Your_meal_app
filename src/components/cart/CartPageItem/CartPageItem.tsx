@@ -14,7 +14,7 @@ import { usePriceFormatter } from "@/hooks/cart/usePriceFormatter";
 
 import QuantityControl from "@/components/product/QuantityControl/QuantityControl";
 
-import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
+import CloseButton from "@/ui/buttons/CloseButton/CloseButton";
 
 import { CartPageItemProps } from "@/types/components/product/cart-page";
 

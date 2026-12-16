@@ -3,7 +3,7 @@
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 
-import LoadingSpinner from "@/UI/loaders/LoadingSpinner";
+import LoadingSpinner from "@/ui/loaders/LoadingSpinner";
 
 export default function GlobalSpinner() {
   const isVisible = useSelector(

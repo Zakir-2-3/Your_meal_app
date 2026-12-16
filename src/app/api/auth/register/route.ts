@@ -11,35 +11,9 @@ import {
 
 import { sendVerificationEmail } from "@/lib/email/sendVerificationEmail";
 import { supabaseAdmin } from "@/lib/supabase/supabaseAdminClient";
-import { cleanupOldUsers } from "@/lib/user/cleanupOldUsers";
-
-const STALE_CODES_TTL_MS = 2 * 60 * 60 * 1000;
-const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
-
-let lastCleanupAt = 0;
-
-// Запускаем очистку неактивных аккаунтов и старых кодов в фоне не чаще раза в сутки, не тормозя регистрацию
-const triggerBackgroundCleanup = () => {
-  const now = Date.now();
-  if (now - lastCleanupAt < CLEANUP_INTERVAL_MS) return;
-
-  lastCleanupAt = now;
-
-  Promise.allSettled([
-    cleanupOldUsers(),
-    supabaseAdmin
-      .from("VerificationCode")
-      .delete()
-      .lt("createdAt", new Date(now - STALE_CODES_TTL_MS).toISOString()),
-  ]).catch((err) => {
-    console.error("Background cleanup failed:", err);
-  });
-};
 
 export async function POST(req: Request) {
   try {
-    triggerBackgroundCleanup();
-
     const body = await req.json();
     const { email, name, password, isResend, lang = "ru" } = body;
 

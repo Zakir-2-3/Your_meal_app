@@ -9,7 +9,6 @@ export const processRegistrationResponse = async ({
   t,
   ui,
   startTimer,
-  onSuccess,
 }: ProcessResponseProps) => {
   const moveToVerifyStep = (fallbackSeconds?: number) => {
     ui.setLocalEmail(data.email);
@@ -63,5 +62,4 @@ export const processRegistrationResponse = async ({
 
   toast.success(result.message || t.toastTr.codeSent);
   moveToVerifyStep(10);
-  onSuccess();
 };

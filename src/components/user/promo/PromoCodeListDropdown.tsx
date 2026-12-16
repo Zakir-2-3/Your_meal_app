@@ -7,7 +7,7 @@ import { useTranslate } from "@/hooks/app/useTranslate";
 
 import { LottieIcon } from "@/components/ui/LottieIcon";
 
-import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
+import CloseButton from "@/ui/buttons/CloseButton/CloseButton";
 
 import { DEFAULT_PROMOS } from "@/constants/user/defaults";
 

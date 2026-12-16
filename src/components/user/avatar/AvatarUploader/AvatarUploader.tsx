@@ -7,7 +7,7 @@ import { useAvatarUpload } from "@/hooks/user/avatar/useAvatarUpload";
 import CropArea from "./CropArea";
 import DropzoneArea from "./DropzoneArea";
 
-import CloseButton from "@/UI/buttons/CloseButton/CloseButton";
+import CloseButton from "@/ui/buttons/CloseButton/CloseButton";
 
 import { AvatarUploaderProps } from "@/types/components/user/avatar-uploader";
 

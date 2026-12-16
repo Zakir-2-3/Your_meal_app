@@ -7,7 +7,7 @@ import { getUserOrders } from "@/app/actions/getUserOrders";
 import { useTranslate } from "@/hooks/app/useTranslate";
 import { usePriceFormatter } from "@/hooks/cart/usePriceFormatter";
 
-import OrderHistorySkeleton from "@/UI/skeletons/OrderHistorySkeleton";
+import OrderHistorySkeleton from "@/ui/skeletons/OrderHistorySkeleton";
 
 import { OrderHistoryProps } from "@/types/components/user/order-history";
 import type { CurrencyCode } from "@/types/components/common/currency";

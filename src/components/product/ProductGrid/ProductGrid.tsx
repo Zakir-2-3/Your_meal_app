@@ -4,7 +4,7 @@ import { AnimatedCard } from "./AnimatedCard";
 
 import { useImagesPreloaded } from "@/hooks/product/useImagesPreloaded";
 
-import FoodCardSkeleton from "@/UI/skeletons/FoodCardSkeleton";
+import FoodCardSkeleton from "@/ui/skeletons/FoodCardSkeleton";
 
 import type { ProductGridProps } from "@/types/components/product/product-grid";
 
