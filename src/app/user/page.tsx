@@ -30,6 +30,7 @@ export default function UserPage() {
 
           <AvatarSection
             avatarUrl={state.avatarUrl}
+            isUserDataLoaded={state.isUserDataLoaded}
             shouldAnimateAvatar={avatar.shouldAnimateAvatar}
             showAvatarUploader={state.showAvatarUploader}
             onShowUploader={() => actions.setShowAvatarUploader(true)}

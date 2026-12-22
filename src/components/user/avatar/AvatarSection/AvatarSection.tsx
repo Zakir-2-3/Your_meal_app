@@ -8,6 +8,7 @@ import { AvatarSectionProps } from "@/types/components/user/avatar-section";
 
 const AvatarSection = ({
   avatarUrl,
+  isUserDataLoaded,
   shouldAnimateAvatar,
   showAvatarUploader,
   onShowUploader,
@@ -20,13 +21,18 @@ const AvatarSection = ({
     return url.replace(/=s\d+(-c)?/, `=s${size}`);
   };
 
+  const isDefaultAvatar =
+    !isUserDataLoaded || !avatarUrl || avatarUrl === DEFAULT_AVATAR;
+
   return (
     <div className="personal-account__left">
       <img
         src={
-          avatarUrl?.includes("googleusercontent")
-            ? getHighResAvatarUrl(avatarUrl)
-            : avatarUrl || DEFAULT_AVATAR
+          isDefaultAvatar
+            ? DEFAULT_AVATAR
+            : avatarUrl.includes("googleusercontent")
+              ? getHighResAvatarUrl(avatarUrl)
+              : avatarUrl
         }
         className={`personal-account__avatar ${
           shouldAnimateAvatar ? "animate-avatar" : ""
@@ -41,15 +47,14 @@ const AvatarSection = ({
         <button
           className="personal-account__button personal-account__button--edit"
           onClick={onShowUploader}
+          disabled={!isUserDataLoaded}
         >
-          {avatarUrl === DEFAULT_AVATAR
-            ? translations.uploadAvatar
-            : translations.changeTr}
+          {isDefaultAvatar ? translations.uploadAvatar : translations.changeTr}
         </button>
         <button
           className="personal-account__button personal-account__button--delete"
           onClick={onDeleteAvatar}
-          disabled={avatarUrl === DEFAULT_AVATAR}
+          disabled={isDefaultAvatar}
         >
           {translations.deleteTr}
         </button>
