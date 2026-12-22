@@ -2,7 +2,7 @@
 
 Веб-приложение интернет-магазина с каталогом блюд, адаптивным интерфейсом, корзиной, личным кабинетом, авторизацией и отправкой email-уведомлений с чеком и кодами подтверждения.
 
-🌐 **[Открыть Live Demo (Vercel)](https://vercel.app)** &nbsp;|&nbsp; 🎨 **[Дизайн-макет в Figma](https://figma.com)**
+🌐 **[Открыть Live Demo (Vercel)](https://your-meal-app.vercel.app/)** &nbsp;|&nbsp; 🎨 **[Дизайн-макет в Figma](https://www.figma.com/design/QJoHnruBHpiQOAzKfbDCST/YouMeal--Copy-?node-id=0-1&p=f)**
 
 <p align="center">
   <img src="./public/screenshots/01-main-page.png" alt="Главная страница" />
